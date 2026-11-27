@@ -1,6 +1,8 @@
 <?php
 
+use App\Models\Item;
 use App\Models\User;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
@@ -22,3 +24,15 @@ Route::get('/applicant-files/{user}/{type}', function (User $user, string $type)
         'X-Content-Type-Options' => 'nosniff',
     ]);
 })->whereIn('type', ['id', 'photo', 'selfie'])->name('applicant.file');
+
+Route::get('/item-photos/{item}/{index}', function (Item $item, int $index) {
+    Gate::authorize('view', $item);
+
+    $path = array_values($item->photos ?? [])[$index] ?? null;
+    abort_unless($path && $item->isOwnPhotoPath($path) && Storage::disk('local')->exists($path), 404);
+
+    return Storage::disk('local')->response($path, null, [
+        'Cache-Control' => 'private, no-store',
+        'X-Content-Type-Options' => 'nosniff',
+    ]);
+})->whereNumber('index')->name('item.photo');

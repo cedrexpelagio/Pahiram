@@ -28,11 +28,11 @@ Blockers: None
 | Phase | Status | Files changed | Check result |
 |---|---|---|---|
 | I0 Inspect | done | PROGRESS.md | 5 migrations ran; no categories/items migrations, models, policies, or resource folders exist; Barangay.php exists; discovery paths match |
-| I1 Database, models, access | not started | | |
-| I2 Admin categories | not started | | |
-| I3 User items | not started | | |
-| I4 Admin item monitoring | not started | | |
-| I5 Test | not started | | |
+| I1 Database, models, access | done | 2026_11_27_043343_create_categories_and_items_tables.php, Category.php, Item.php, User.php, ItemPolicy.php, CategoryPolicy.php, CategorySeeder.php | php -l passed on all 7; migration DONE; CategorySeeder ran twice, count stayed 11 |
+| I2 Admin categories | done | CategoryResource.php, ManageCategories.php | php -l passed; optimize:clear ok; admin/categories route registered |
+| I3 User items | done | ItemResource.php, ItemForm.php, CreateItem.php, EditItem.php, ItemsTable.php, routes/web.php | php -l passed on all 7; optimize:clear ok; item.photo and 3 app/items routes registered; user tested create/edit |
+| I4 Admin item monitoring | done | Admin ItemResource.php, ManageItems.php, item-photos.blade.php | php -l passed; optimize:clear ok; admin/items route registered |
+| I5 Test | needs user test | | Awaiting user manual test confirmation |
 
-Next step: I1 Database, models, access (after database and project backup)
+Next step: User to run manual tests for I5 and confirm results
 Blockers: None
