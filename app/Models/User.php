@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Filament\Models\Contracts\HasAvatar;
 
 #[Fillable([
     'name',
@@ -30,7 +31,7 @@ use Illuminate\Notifications\Notifiable;
     'id_selfie_path',
 ])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable implements FilamentUser
+class User extends Authenticatable implements FilamentUser, HasAvatar
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
@@ -101,4 +102,13 @@ class User extends Authenticatable implements FilamentUser
             default => false,
         };
     }
+
+    public function getFilamentAvatarUrl(): ?string
+{
+    if (! $this->profile_photo_path) {
+        return null;
+    }
+
+    return route('profile.photo') . '?v=' . $this->updated_at?->timestamp;
+}
 }

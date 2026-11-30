@@ -43,6 +43,8 @@ class AppPanelProvider extends PanelProvider
                 AccountWidget::class,
                 FilamentInfoWidget::class,
             ])
+            ->profile(\App\Filament\App\Pages\EditProfile::class)
+            ->passwordReset()
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
@@ -58,5 +60,6 @@ class AppPanelProvider extends PanelProvider
                 \App\Http\Middleware\LogoutDeactivatedUser::class,
                 Authenticate::class,
             ], isPersistent: true);
+
     }
 }
