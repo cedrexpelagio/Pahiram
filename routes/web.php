@@ -36,3 +36,15 @@ Route::get('/item-photos/{item}/{index}', function (Item $item, int $index) {
         'X-Content-Type-Options' => 'nosniff',
     ]);
 })->whereNumber('index')->name('item.photo');
+
+Route::get('/my-photo', function () {
+    $user = auth()->user();
+    $path = $user?->profile_photo_path;
+
+    abort_unless($path && Storage::disk('local')->exists($path), 404);
+
+    return Storage::disk('local')->response($path, null, [
+        'Cache-Control' => 'private, no-store',
+        'X-Content-Type-Options' => 'nosniff',
+    ]);
+})->name('profile.photo');
