@@ -18,7 +18,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
 
 class UserResource extends Resource
 {
@@ -43,7 +43,8 @@ class UserResource extends Resource
     {
         return parent::getEloquentQuery()
             ->where('is_admin', false)
-            ->whereNotNull('submitted_at');
+            ->whereNotNull('submitted_at')
+            ->where('status', '!=', 'deactivated');
     }
 
     public static function getNavigationBadge(): ?string
@@ -114,6 +115,17 @@ class UserResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query) => $query->addSelect([
+                'has_duplicate_name' => DB::table('users as other')
+                    ->selectRaw('1')
+                    ->whereColumn('other.id', '!=', 'users.id')
+                    ->where('other.is_admin', false)
+                    ->whereRaw("TRIM(users.first_name) != ''")
+                    ->whereRaw("TRIM(users.last_name) != ''")
+                    ->whereRaw('LOWER(other.first_name) = LOWER(TRIM(users.first_name))')
+                    ->whereRaw('LOWER(other.last_name) = LOWER(TRIM(users.last_name))')
+                    ->limit(1),
+            ]))
             ->defaultSort('submitted_at', 'desc')
             ->poll('30s')
             ->columns([
@@ -144,7 +156,7 @@ class UserResource extends Resource
                     ->placeholder('No'),
                 TextColumn::make('name_check')
                     ->label('Name check')
-                    ->state(fn (User $record): string => static::hasDuplicateName($record) ? 'Possible duplicate' : 'No match')
+                    ->state(fn (User $record): string => (bool) $record->has_duplicate_name ? 'Possible duplicate' : 'No match')
                     ->badge()
                     ->color(fn (string $state): string => $state === 'Possible duplicate' ? 'warning' : 'gray'),
                 TextColumn::make('submitted_at')
@@ -190,22 +202,6 @@ class UserResource extends Resource
         return [
             'index' => ManageUsers::route('/'),
         ];
-    }
-
-    protected static function hasDuplicateName(User $record): bool
-    {
-        $first = Str::lower(trim((string) $record->first_name));
-        $last = Str::lower(trim((string) $record->last_name));
-
-        if ($first === '' || $last === '') {
-            return false;
-        }
-
-        return User::query()
-            ->where('is_admin', false)
-            ->whereKeyNot($record->id)
-            ->whereRaw('LOWER(first_name) = ? AND LOWER(last_name) = ?', [$first, $last])
-            ->exists();
     }
 
     protected static function reviewRequest(User $record, string $status, ?string $reason): void

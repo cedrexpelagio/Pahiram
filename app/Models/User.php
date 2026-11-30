@@ -37,12 +37,42 @@ class User extends Authenticatable implements FilamentUser
 
     public function barangay(): BelongsTo
     {
-        return $this->belongsTo(Barangay::class);
+        return $this->belongsTo(Barangay::class, 'barangay_id');
     }
 
     public function items(): HasMany
     {
-        return $this->hasMany(Item::class);
+        return $this->hasMany(Item::class, 'user_id');
+    }
+
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    public function reviewedUsers(): HasMany
+    {
+        return $this->hasMany(User::class, 'reviewed_by');
+    }
+
+    public function deactivator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'deactivated_by');
+    }
+
+    public function deactivatedUsers(): HasMany
+    {
+        return $this->hasMany(User::class, 'deactivated_by');
+    }
+
+    public function hiddenItems(): HasMany
+    {
+        return $this->hasMany(Item::class, 'hidden_by');
+    }
+
+    public function accountDeletions(): HasMany
+    {
+        return $this->hasMany(AccountDeletion::class, 'admin_id');
     }
 
     /**
@@ -58,6 +88,7 @@ class User extends Authenticatable implements FilamentUser
             'is_admin' => 'boolean',
             'submitted_at' => 'datetime',
             'reviewed_at' => 'datetime',
+            'deactivated_at' => 'datetime',
             'resubmission_count' => 'integer',
         ];
     }

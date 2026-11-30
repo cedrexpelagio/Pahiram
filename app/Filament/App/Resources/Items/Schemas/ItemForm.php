@@ -11,6 +11,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\Rule;
 
 class ItemForm
@@ -24,13 +25,18 @@ class ItemForm
                     ->maxLength(100),
                 Select::make('category_id')
                     ->label('Category')
-                    ->options(fn (?Item $record) => Category::query()
-                        ->where('is_active', true)
-                        ->when($record, fn ($query) => $query->orWhere('id', $record->category_id))
-                        ->orderByRaw("name = 'Others'")
-                        ->orderBy('name')
-                        ->pluck('name', 'id')
-                        ->all())
+                    ->relationship(
+                        name: 'category',
+                        titleAttribute: 'name',
+                        modifyQueryUsing: fn (Builder $query, ?Item $record) => $query
+                            ->where(fn (Builder $query) => $query
+                                ->where('is_active', true)
+                                ->when($record, fn (Builder $query) => $query->orWhere('id', $record->category_id)))
+                            ->orderByRaw("name = 'Others'")
+                            ->orderBy('name'),
+                    )
+                    ->searchable()
+                    ->preload()
                     ->required()
                     ->rule(fn (?Item $record) => Rule::exists('categories', 'id')->where(function ($query) use ($record) {
                         $query->where('is_active', true)
@@ -66,8 +72,13 @@ class ItemForm
                     ->required(),
                 Select::make('barangay_id')
                     ->label('Pickup barangay')
-                    ->options(fn () => Barangay::query()->orderBy('name')->pluck('name', 'id')->all())
+                    ->relationship(
+                        name: 'barangay',
+                        titleAttribute: 'name',
+                        modifyQueryUsing: fn (Builder $query) => $query->orderBy('name'),
+                    )
                     ->searchable()
+                    ->preload()
                     ->optionsLimit(100)
                     ->required()
                     ->rule('exists:barangays,id')

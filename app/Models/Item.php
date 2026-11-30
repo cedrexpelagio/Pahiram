@@ -44,17 +44,22 @@ class Item extends Model
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class, 'user_id');
     }
 
     public function category(): BelongsTo
     {
-        return $this->belongsTo(Category::class);
+        return $this->belongsTo(Category::class, 'category_id');
     }
 
     public function barangay(): BelongsTo
     {
-        return $this->belongsTo(Barangay::class);
+        return $this->belongsTo(Barangay::class, 'barangay_id');
+    }
+
+    public function hider(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'hidden_by');
     }
 
     // A photo path must be inside this owner's folder. This stops a tampered

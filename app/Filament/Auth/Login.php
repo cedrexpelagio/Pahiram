@@ -38,6 +38,16 @@ class Login extends BaseLogin
         $user = User::where('email', $email)->first();
 
         if ($user && ! $user->is_admin && Hash::check($data['password'], $user->password)) {
+            if ($user->status === 'deactivated') {
+                Notification::make()
+                    ->title('Your account was deactivated')
+                    ->body(e('Reason: ' . $user->deactivation_reason))
+                    ->danger()->persistent()
+                    ->send();
+
+                throw ValidationException::withMessages(['data.email' => 'Your account was deactivated.']);
+            }
+
             if ($user->status === 'pending') {
                 throw ValidationException::withMessages(['data.email' => 'Your request is waiting for admin approval.']);
             }

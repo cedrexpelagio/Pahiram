@@ -55,7 +55,8 @@ class AppPanelProvider extends PanelProvider
                 DispatchServingFilamentEvent::class,
             ])
             ->authMiddleware([
+                \App\Http\Middleware\LogoutDeactivatedUser::class,
                 Authenticate::class,
-            ]);
+            ], isPersistent: true);
     }
 }

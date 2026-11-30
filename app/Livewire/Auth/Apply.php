@@ -66,6 +66,7 @@ class Apply extends SimplePage
     public function form(Schema $schema): Schema
     {
         return $schema
+            ->model(User::class)
             ->components([
                 TextInput::make('last_name')
                     ->label('Last name')
@@ -86,8 +87,13 @@ class Apply extends SimplePage
                 Select::make('barangay_id')
                     ->label('Barangay (Lopez, Quezon)')
                     ->placeholder('Type to search your barangay')
-                    ->options(fn () => Barangay::orderBy('name')->pluck('name', 'id')->all())
+                    ->relationship(
+                        name: 'barangay',
+                        titleAttribute: 'name',
+                        modifyQueryUsing: fn (\Illuminate\Database\Eloquent\Builder $query) => $query->orderBy('name'),
+                    )
                     ->searchable()
+                    ->preload()
                     ->optionsLimit(100)
                     ->required()
                     ->rule('exists:barangays,id'),
