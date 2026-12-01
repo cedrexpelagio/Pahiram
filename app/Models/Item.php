@@ -93,4 +93,8 @@ class Item extends Model
             $item->photos = $photos;
         });
     }
+    public function tags(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(\App\Models\Tag::class)->withTimestamps();
+    }
 }
