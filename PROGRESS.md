@@ -121,3 +121,14 @@ Blockers: None.
 - Use QUEUE_CONNECTION=sync, or keep a terminal running php artisan queue:work, otherwise emails wait in the jobs table
 - Run php artisan config:clear after editing .env
 - Gmail + tags (for example name+test1@gmail.com) are a way to test with a new unverified account
+
+## Feature 8: Public host profile
+| Phase | Status | Files changed | Check result |
+|---|---|---|---|
+| H0 Inspect | done | PROGRESS.md | Sign-up photos are admin-only (applicant.file); item.photo requires login; no public member page existed |
+| H1 Routes | done | routes/web.php | /hosts/{user} and /hosts/{user}/photo added; only approved, non-admin, non-deactivated members resolve, everything else returns 404 |
+| H2 Page | done | resources/views/host.blade.php | Shows name, barangay, member-since date, photo, item count, and available items (visible and not paused); never shows email, contact number, street address, or ID photos |
+| H3 Test | done | | /hosts/3 renders for a logged-out visitor; ratings box shows No reviews yet |
+
+Next step: Feature 8 mostly complete. Open items: confirm /hosts/{admin id} and an unknown id return 404, show item photos once a public item photo route exists, show ratings once reviews exist, and link to the host profile from item pages and the landing page.
+Blockers: None.
