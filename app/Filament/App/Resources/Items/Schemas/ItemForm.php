@@ -28,20 +28,36 @@ class ItemForm
                     ->relationship(
                         name: 'category',
                         titleAttribute: 'name',
-                        modifyQueryUsing: fn (Builder $query, ?Item $record) => $query
-                            ->where(fn (Builder $query) => $query
+                        modifyQueryUsing: fn(Builder $query, ?Item $record) => $query
+                            ->where(fn(Builder $query) => $query
                                 ->where('is_active', true)
-                                ->when($record, fn (Builder $query) => $query->orWhere('id', $record->category_id)))
+                                ->when($record, fn(Builder $query) => $query->orWhere('id', $record->category_id)))
                             ->orderByRaw("name = 'Others'")
                             ->orderBy('name'),
                     )
                     ->searchable()
                     ->preload()
                     ->required()
-                    ->rule(fn (?Item $record) => Rule::exists('categories', 'id')->where(function ($query) use ($record) {
+                    ->rule(fn(?Item $record) => Rule::exists('categories', 'id')->where(function ($query) use ($record) {
                         $query->where('is_active', true)
-                            ->when($record, fn ($query) => $query->orWhere('id', $record->category_id));
+                            ->when($record, fn($query) => $query->orWhere('id', $record->category_id));
                     })),
+
+                Select::make('tags')
+                    ->label('Tags')
+                    ->relationship(
+                        name: 'tags',
+                        titleAttribute: 'name',
+                        modifyQueryUsing: fn(Builder $query) => $query
+                            ->where('is_active', true)
+                            ->orderBy('name'),
+                    )
+                    ->multiple()
+                    ->searchable()
+                    ->preload()
+                    ->maxItems(5)
+                    ->helperText('Optional. Up to 5 tags to help renters find your item.')
+                    ->columnSpanFull(),
                 Textarea::make('description')
                     ->required()
                     ->maxLength(2000)
@@ -75,14 +91,14 @@ class ItemForm
                     ->relationship(
                         name: 'barangay',
                         titleAttribute: 'name',
-                        modifyQueryUsing: fn (Builder $query) => $query->orderBy('name'),
+                        modifyQueryUsing: fn(Builder $query) => $query->orderBy('name'),
                     )
                     ->searchable()
                     ->preload()
                     ->optionsLimit(100)
                     ->required()
                     ->rule('exists:barangays,id')
-                    ->default(fn () => auth()->user()?->barangay_id),
+                    ->default(fn() => auth()->user()?->barangay_id),
                 Toggle::make('is_available')
                     ->label('Available')
                     ->default(true),
@@ -93,7 +109,7 @@ class ItemForm
                     ->reorderable()
                     ->appendFiles()
                     ->disk('local')
-                    ->directory(fn () => 'items/photos/' . auth()->id())
+                    ->directory(fn() => 'items/photos/' . auth()->id())
                     ->visibility('private')
                     ->acceptedFileTypes(['image/jpeg', 'image/png'])
                     ->maxSize(5120)
