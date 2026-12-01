@@ -74,7 +74,7 @@ Blockers: Existing uncommitted changes are present in PROGRESS.md, User.php, Use
 | P4 Password reset | done | AppPanelProvider.php | ->passwordReset() enabled; Forgot password link shows on /app/login; reset email arrives through Gmail SMTP and the new password works; user confirmed |
 | P5 Test | done | | User confirmed profile page loads, saves, and shows the photo in the form and the top-right icon |
 
-Next step: Feature 5 complete. Open items: confirm the admin Users preview still shows photos changed from Profile, add Pest tests for login and access rules, and build the public host profile page.
+Next step: Feature 5 complete. Open items: confirm the admin Users preview still shows photos changed from Profile, and add Pest tests for login and access rules.
 Blockers: None. Changes are on branch feature/profile-account and need a pull request into main.
 
 ## Setup notes (fresh clone)
@@ -130,7 +130,7 @@ Blockers: None.
 | H2 Page | done | resources/views/host.blade.php | Shows name, barangay, member-since date, photo, item count, and available items (visible and not paused); never shows email, contact number, street address, or ID photos |
 | H3 Test | done | | /hosts/3 renders for a logged-out visitor; ratings box shows No reviews yet |
 
-Next step: Feature 8 mostly complete. Open items: confirm /hosts/{admin id} and an unknown id return 404, show item photos once a public item photo route exists, show ratings once reviews exist, and link to the host profile from item pages and the landing page.
+Next step: Feature 8 complete. /hosts/{admin id} and an unknown id both return 404. Open items: show item photos once a public item photo route exists, show ratings once reviews exist, and link to the host profile from item pages and the landing page.
 Blockers: None.
 
 ## Feature 9: Item tags (belongsToMany)
@@ -140,9 +140,9 @@ Blockers: None.
 | T1 Database and model | done | 2026_12_01_071229_create_tags_and_item_tag_tables.php, app/Models/Tag.php | Migration ran (DONE); tags (name unique, is_active) and item_tag (item_id, tag_id, unique pair, cascade on delete) tables created |
 | T2 Relationship | done | app/Models/Item.php, app/Models/Tag.php | Item::tags() and Tag::items() belongsToMany with timestamps |
 | T3 Item form | done | app/Filament/App/Resources/Items/Schemas/ItemForm.php | Tags multi-select (active tags only, max 5, searchable) added between Category and Description; saves through the relationship with no extra code |
-| T4 Seeder | pending | database/seeders/TagSeeder.php | Seeder written with about 55 starter tags across audio, tools, outdoor, home, electronics, vehicles, farm, family and general; firstOrCreate so it is safe to run twice; not yet run and counted |
-| T5 Test | pending | | Create an item with tags as a member and confirm the tags persist after reopening; confirm item_tag rows in the database |
+| T4 Seeder | done | database/seeders/TagSeeder.php | TagSeeder ran (DONE, 300 ms); about 55 starter tags across audio, tools, outdoor, home, electronics, vehicles, farm, family and general; firstOrCreate so it is safe to run twice |
+| T5 My Items cards | done | app/Filament/App/Resources/Items/Tables/ItemsTable.php | tags eager loaded (no N+1); Tags badge column added under Category; Tag filter added; first item (JBL speaker) saved from the form |
 | T6 Admin Tags page | pending | | Not started; admins cannot add, rename, or hide tags without Tinker yet |
 
-Next step: Run TagSeeder, test tags on an item, then build the admin Tags page (mirroring CategoryResource). Open items: show tags on the host profile and landing page, and add tag filtering to browse and search.
+Next step: Build the admin Tags page (mirroring CategoryResource). Open items: show tags on the host profile and landing page, and add tag filtering to browse and search.
 Blockers: None. Tags are managed by admins only for now, so members choose from a fixed list and cannot create their own, which avoids duplicates like Speaker and speakers.

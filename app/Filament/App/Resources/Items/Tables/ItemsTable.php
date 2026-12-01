@@ -19,7 +19,7 @@ class ItemsTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['category', 'barangay']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['category', 'barangay', 'tags']))
             ->defaultSort('created_at', 'desc')
             ->contentGrid([
                 'md' => 2,
@@ -35,6 +35,11 @@ class ItemsTable
                         ->searchable()
                         ->weight('bold'),
                     TextColumn::make('category.name'),
+                                        TextColumn::make('tags.name')
+                        ->label('Tags')
+                        ->badge()
+                        ->color('warning')
+                        ->placeholder('No tags'),
                     TextColumn::make('price_per_hour')
                         ->formatStateUsing(fn ($state) => '₱' . number_format((float) $state, 2) . ' / hour per unit'),
                     TextColumn::make('quantity')
