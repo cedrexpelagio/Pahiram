@@ -7,7 +7,14 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
 Route::get('/', function () {
-    return view('welcome');
+    return view('landing', [
+        'categories' => \App\Models\Category::where('is_active', true)->orderBy('name')->get(),
+        'stats' => [
+            'items' => \App\Models\Item::whereNull('hidden_at')->where('is_available', true)->count(),
+            'members' => \App\Models\User::where('status', 'approved')->where('is_admin', false)->count(),
+            'categories' => \App\Models\Category::where('is_active', true)->count(),
+        ],
+    ]);
 });
 
 Route::get('/applicant-files/{user}/{type}', function (User $user, string $type) {
