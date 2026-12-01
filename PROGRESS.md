@@ -102,3 +102,23 @@ Blockers: None. Changes are on branch feature/landing-page and need a pull reque
 - items uses price_per_hour, minimum_hours and quantity. The original plan assumed daily and weekly rates, so decide before building bookings whether to keep hourly pricing or add price_per_day.
 - items has no deposit, rental rules or pickup detail columns, no tags table (needed for a belongsToMany relationship), and no block-off dates. Admin moderation hides listings after the fact (hidden_at, hidden_reason, hidden_by) and does not approve them before they go live.
 - Node and npm are not installed on this machine. Anything needing npm install or Vite will not work until Node.js is installed.
+
+
+## Feature 7: Email verification and Gmail mail
+| Phase | Status | Files changed | Check result |
+|---|---|---|---|
+| E0 Inspect | done | PROGRESS.md | Members had no email verification; MAIL_MAILER was log; QUEUE_CONNECTION was database |
+| E1 Model and panel | done | app/Models/User.php, app/Providers/Filament/AppPanelProvider.php | User implements MustVerifyEmail; ->emailVerification() enabled on the member panel only |
+| E2 Gmail SMTP | done | .env (not committed) | Gmail App Password used; MAIL_MAILER=smtp, host smtp.gmail.com, port 587; Tinker test mail reached the inbox |
+| E3 Queue fix | done | .env (not committed) | Verification emails sat in the jobs table; QUEUE_CONNECTION changed to sync so they send immediately |
+| E4 Test | done | | New approved member with no email_verified_at saw the Verify your email address page; the email arrived; the link opened the dashboard; user confirmed it worked |
+
+Next step: Feature 7 complete. Open items: confirm the password-reset email now arrives (it uses the same mail settings), and decide whether to keep QUEUE_CONNECTION=sync or run php artisan queue:work for the demo.
+Blockers: None.
+
+## Mail setup notes (each teammate)
+- .env is not shared through GitHub, so each person needs their own Gmail App Password
+- Required .env values: MAIL_MAILER=smtp, MAIL_SCHEME=tls, MAIL_HOST=smtp.gmail.com, MAIL_PORT=587, MAIL_USERNAME and MAIL_FROM_ADDRESS set to the Gmail address, MAIL_PASSWORD set to the 16-character App Password with no spaces
+- Use QUEUE_CONNECTION=sync, or keep a terminal running php artisan queue:work, otherwise emails wait in the jobs table
+- Run php artisan config:clear after editing .env
+- Gmail + tags (for example name+test1@gmail.com) are a way to test with a new unverified account
