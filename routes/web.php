@@ -55,3 +55,36 @@ Route::get('/my-photo', function () {
         'X-Content-Type-Options' => 'nosniff',
     ]);
 })->name('profile.photo');
+
+Route::get('/hosts/{user}', function (User $user) {
+    abort_unless(
+        $user->status === 'approved' && ! $user->is_admin && is_null($user->deactivated_at),
+        404
+    );
+
+    $items = Item::where('user_id', $user->id)
+        ->whereNull('hidden_at')
+        ->where('is_available', true)
+        ->latest()
+        ->get();
+
+    return view('host', [
+        'host' => $user->load('barangay'),
+        'items' => $items,
+    ]);
+})->name('host.show');
+
+Route::get('/hosts/{user}/photo', function (User $user) {
+    abort_unless(
+        $user->status === 'approved' && ! $user->is_admin && is_null($user->deactivated_at),
+        404
+    );
+
+    $path = $user->profile_photo_path;
+    abort_unless($path && Storage::disk('local')->exists($path), 404);
+
+    return Storage::disk('local')->response($path, null, [
+        'Cache-Control' => 'public, max-age=300',
+        'X-Content-Type-Options' => 'nosniff',
+    ]);
+})->name('host.photo');
