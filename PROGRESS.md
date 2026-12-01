@@ -84,3 +84,21 @@ Blockers: None. Changes are on branch feature/profile-account and need a pull re
 - DatabaseSeeder does not call the seeders. Run php artisan db:seed --class=BarangaySeeder and php artisan db:seed --class=CategorySeeder separately
 - Create an admin in Tinker with is_admin = true and status = approved (use forceCreate, since those fields are not fillable)
 - Admin signs in at /admin and members at /app
+
+## Feature 6: Blade landing page
+| Phase | Status | Files changed | Check result |
+|---|---|---|---|
+| L0 Inspect | done | PROGRESS.md | Default welcome page still on /; Node and npm not installed, so Tailwind loads from the CDN instead of Vite; categories table has is_active; items table has no public photo route |
+| L1 Page and routing | done | resources/views/landing.blade.php, routes/web.php | / now returns the landing view; navbar and hero render; Log in goes to /app/login, Sign up goes to /app/apply; navbar shows Go to Dashboard when logged in |
+| L2 Categories | done | landing.blade.php, routes/web.php | Active categories load live from the database (11 shown); Categories link scrolls to the section |
+| L3 Stats and How it works | done | landing.blade.php, routes/web.php | Counters pull from the database (visible and available items, approved non-admin members, active categories); How it works scrolls with scroll-mt-20 so the sticky navbar does not cover it |
+| L4 FAQ and footer | done | landing.blade.php | Four FAQ items open and close; footer links work |
+| L5 Test | done | | User confirmed all sections render in the browser |
+
+Next step: Feature 6 mostly complete. Open items: confirm the How it works section keeps its side margins after the scroll-mt-20 edit, test the layout on a narrow (mobile) window, add the Featured items section once listings exist (needs a public photo route that serves only visible items, since item.photo requires login), and optionally add a Home link inside the panels.
+Blockers: None. Changes are on branch feature/landing-page and need a pull request into main.
+
+## Notes for the team (found while inspecting items)
+- items uses price_per_hour, minimum_hours and quantity. The original plan assumed daily and weekly rates, so decide before building bookings whether to keep hourly pricing or add price_per_day.
+- items has no deposit, rental rules or pickup detail columns, no tags table (needed for a belongsToMany relationship), and no block-off dates. Admin moderation hides listings after the fact (hidden_at, hidden_reason, hidden_by) and does not approve them before they go live.
+- Node and npm are not installed on this machine. Anything needing npm install or Vite will not work until Node.js is installed.
