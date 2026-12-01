@@ -71,10 +71,10 @@ Blockers: Existing uncommitted changes are present in PROGRESS.md, User.php, Use
 | P1 Profile page | done | app/Filament/App/Pages/EditProfile.php, app/Providers/Filament/AppPanelProvider.php | Page registered with ->profile(); opens at /app/profile; first name, middle initial, last name, email, contact number, barangay, street address, password fields load and save |
 | P2 Sync with sign-up rules | done | EditProfile.php | name rebuilt as "First M. Last"; address rebuilt as "street, Barangay X, Lopez, Quezon"; contact number normalized to 09XXXXXXXXX and unique; user confirmed saves work |
 | P3 Private photo and avatar | done | EditProfile.php, app/Models/User.php, routes/web.php | Photo stored on local disk in applicants/photos; User implements HasAvatar; profile.photo route (/my-photo) serves only the logged-in user's own photo; top-right avatar shows the photo |
-| P4 Password reset | done | AppPanelProvider.php | ->passwordReset() enabled; Forgot password link shows on /app/login; reset email delivery not tested (MAIL_MAILER=log) |
+| P4 Password reset | done | AppPanelProvider.php | ->passwordReset() enabled; Forgot password link shows on /app/login; reset email arrives through Gmail SMTP and the new password works; user confirmed |
 | P5 Test | done | | User confirmed profile page loads, saves, and shows the photo in the form and the top-right icon |
 
-Next step: Feature 5 complete. Open items: test the full password-reset email flow, confirm the admin Users preview still shows photos changed from Profile, add Pest tests for login and access rules, and build the public host profile page.
+Next step: Feature 5 complete. Open items: confirm the admin Users preview still shows photos changed from Profile, add Pest tests for login and access rules, and build the public host profile page.
 Blockers: None. Changes are on branch feature/profile-account and need a pull request into main.
 
 ## Setup notes (fresh clone)
@@ -103,7 +103,6 @@ Blockers: None. Changes are on branch feature/landing-page and need a pull reque
 - items has no deposit, rental rules or pickup detail columns, no tags table (needed for a belongsToMany relationship), and no block-off dates. Admin moderation hides listings after the fact (hidden_at, hidden_reason, hidden_by) and does not approve them before they go live.
 - Node and npm are not installed on this machine. Anything needing npm install or Vite will not work until Node.js is installed.
 
-
 ## Feature 7: Email verification and Gmail mail
 | Phase | Status | Files changed | Check result |
 |---|---|---|---|
@@ -113,7 +112,7 @@ Blockers: None. Changes are on branch feature/landing-page and need a pull reque
 | E3 Queue fix | done | .env (not committed) | Verification emails sat in the jobs table; QUEUE_CONNECTION changed to sync so they send immediately |
 | E4 Test | done | | New approved member with no email_verified_at saw the Verify your email address page; the email arrived; the link opened the dashboard; user confirmed it worked |
 
-Next step: Feature 7 complete. Open items: confirm the password-reset email now arrives (it uses the same mail settings), and decide whether to keep QUEUE_CONNECTION=sync or run php artisan queue:work for the demo.
+Next step: Feature 7 complete. Password reset email confirmed working with the same Gmail settings. Open item: decide whether to keep QUEUE_CONNECTION=sync or run php artisan queue:work for the demo.
 Blockers: None.
 
 ## Mail setup notes (each teammate)
