@@ -92,6 +92,13 @@
                                 @endif
                             </p>
                         @endif
+                        <p class="mt-1 text-sm font-semibold text-amber-700">
+                            @if ((float) $item->security_deposit > 0)
+                                &#8369;{{ number_format((float) $item->security_deposit, 2) }} refundable deposit
+                            @else
+                                No deposit
+                            @endif
+                        </p>
                         <p class="mt-1 text-sm text-gray-500">
                             {{ $item->category?->name }} &middot; {{ ucfirst($item->condition) }}
                         </p>

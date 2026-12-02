@@ -89,6 +89,17 @@ class ItemForm
                     ->default(0)
                     ->required()
                     ->helperText('Applied automatically when someone rents for 7 days or more.'),
+                TextInput::make('security_deposit')
+                    ->label('Security deposit (refundable)')
+                    ->numeric()
+                    ->prefix("\u{20B1}")
+                    ->minValue(0)
+                    ->maxValue(50000)
+                    ->rule('decimal:0,2')
+                    ->nullable()
+                    ->default(0)
+                    ->dehydrateStateUsing(fn ($state) => blank($state) ? 0 : $state)
+                    ->helperText('Refundable amount the renter pays at pickup. Leave 0 for no deposit.'),
                 TextInput::make('quantity')
                     ->integer()
                     ->minValue(1)

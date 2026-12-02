@@ -62,6 +62,11 @@
                     @if ($item->weekly_discount_percent > 0)
                         <x-filament::badge color="success">Weekly -{{ number_format($item->weekly_discount_percent) }}%</x-filament::badge>
                     @endif
+                    @if ((float) $item->security_deposit > 0)
+                        <x-filament::badge color="gray">&#8369;{{ number_format((float) $item->security_deposit, 2) }} refundable deposit</x-filament::badge>
+                    @else
+                        <x-filament::badge color="gray">No deposit</x-filament::badge>
+                    @endif
                 </div>
 
                 <p style="margin: 0.75rem 0 0; overflow-wrap: anywhere;">{{ \Illuminate\Support\Str::limit($item->description ?? '', 120) }}</p>

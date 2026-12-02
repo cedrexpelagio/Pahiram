@@ -53,6 +53,12 @@ class ItemsTable
                             : null)
                         ->badge()
                         ->color('success'),
+                    TextColumn::make('security_deposit')
+                        ->label('Security deposit')
+                        ->formatStateUsing(fn($state) => (float) $state > 0
+                            ? "\u{20B1}" . number_format((float) $state, 2) . ' refundable deposit'
+                            : 'No deposit')
+                        ->toggleable(isToggledHiddenByDefault: true),
                     TextColumn::make('quantity')
                         ->formatStateUsing(fn($state) => "Qty: {$state}"),
                     TextColumn::make('condition')

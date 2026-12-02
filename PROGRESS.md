@@ -183,3 +183,26 @@ Observations: None.
 7. On a narrow (mobile-width) window, cards fit and tag badges wrap.
 8. No email, contact number, street address or ID photo appears anywhere in the feed.
 9. Optional N+1 check: with 9 cards and then 27 cards, the number of queries is about the same.
+## Feature 12: Security deposit
+| Phase | Status | Files changed | Check result |
+|---|---|---|---|
+| D0 Inspect | done | PROGRESS.md; app/Models/Item.php; app/Filament/App/Resources/Items/Schemas/ItemForm.php; app/Filament/App/Resources/Items/Tables/ItemsTable.php; database/migrations/2026_12_02_045147_add_daily_rate_and_weekly_discount_to_items_table.php; resources/views/host.blade.php; resources/views/filament/app/pages/item-feed.blade.php | Feature 11 is latest; deposit belongs after weekly_discount_percent. Rate display locations: member ItemsTable, host profile, and existing feed view. Feed view exists. Related member form/table are nested under Schemas/Tables. |
+| D1 Migration and model | done | database/migrations/2026_12_02_124558_add_security_deposit_to_items_table.php; app/Models/Item.php; PROGRESS.md | Migration ran once and completed (DONE); added security_deposit DECIMAL(10,2) NOT NULL default 0 after weekly_discount_percent; Item fillable and decimal:2 cast added. |
+| D2 Form | done | app/Filament/App/Resources/Items/Schemas/ItemForm.php; PROGRESS.md | Added optional numeric deposit input after rates with peso prefix, 0–50000 bounds, up to 2 decimals, default/dehydration to 0 when blank, label and helper text. |
+| D3 Display | done | app/Filament/App/Resources/Items/Tables/ItemsTable.php; resources/views/host.blade.php; resources/views/filament/app/pages/item-feed.blade.php; PROGRESS.md | Added toggle-hidden member table deposit column and deposit/no-deposit display beside rates on the host profile and feed cards. |
+| D4 Verify | done | PROGRESS.md | php -l passed on all four changed PHP files; optimize:clear passed; migrate:status shows 2026_12_02_124558_add_security_deposit_to_items_table [4] Ran; git status --short listed only the expected feature edits plus the pre-existing untracked CODEX_ITEM_FEED.md (an accidental command artifact was removed). |
+| D5 User tests | pending | | Waiting for user confirmation |
+| D6 Commit | done | PROGRESS.md; migration, model, member form/table, host profile and feed view | Committed on feature/item-deposit with the requested message; staged paths were exactly the seven Feature 12 files. |
+
+Next step: User completes the D5 checklist, then I will stage and commit only deposit feature files on feature/item-deposit.
+Blockers: None.
+Needs confirmation: None.
+Observations: None.
+
+### Pending user tests
+1. Create an item with a deposit of 500; it saves and shows "?500.00 refundable deposit".
+2. Create an item with the field blank; it saves as 0 and shows "No deposit".
+3. A negative number and a value above 50000 are rejected with a clear message.
+4. Editing an old item (created before this change) works, and its deposit shows "No deposit".
+5. The deposit appears on the host profile (`/hosts/{id}`) and on item feed cards.
+6. Nothing else on the form or item table changed or broke.
