@@ -33,7 +33,20 @@ Route::get('/applicant-files/{user}/{type}', function (User $user, string $type)
 })->whereIn('type', ['id', 'photo', 'selfie'])->name('applicant.file');
 
 Route::get('/item-photos/{item}/{index}', function (Item $item, int $index) {
-    Gate::authorize('view', $item);
+    $viewer = auth()->user();
+    $owner = $item->user;
+    $canViewVisibleListing = $viewer
+        && $viewer->status === 'approved'
+        && ! $viewer->is_admin
+        && is_null($viewer->deactivated_at)
+        && $item->is_available
+        && is_null($item->hidden_at)
+        && $owner
+        && $owner->status === 'approved'
+        && ! $owner->is_admin
+        && is_null($owner->deactivated_at);
+
+    abort_unless(Gate::allows('view', $item) || $canViewVisibleListing, 403);
 
     $path = array_values($item->photos ?? [])[$index] ?? null;
     abort_unless($path && $item->isOwnPhotoPath($path) && Storage::disk('local')->exists($path), 404);

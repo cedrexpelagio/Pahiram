@@ -146,3 +146,40 @@ Blockers: None.
 
 Next step: Build the admin Tags page (mirroring CategoryResource). Open items: show tags on the host profile and landing page, and add tag filtering to browse and search.
 Blockers: None. Tags are managed by admins only for now, so members choose from a fixed list and cannot create their own, which avoids duplicates like Speaker and speakers.
+
+## Feature 10: Item rates (daily rate and weekly discount)
+| Phase | Status | Files changed | Check result |
+|---|---|---|---|
+| R0 Inspect | done | PROGRESS.md | items only had price_per_hour; Item.php uses $fillable and a casts() method |
+| R1 Database | done | add_daily_rate_and_weekly_discount_to_items_table migration | Migration ran (DONE); price_per_day (nullable decimal) and weekly_discount_percent (0 to 50, default 0) added; existing items unaffected |
+| R2 Model | done | app/Models/Item.php | Both fields added to $fillable and casts |
+| R3 Form | done | app/Filament/App/Resources/Items/Schemas/ItemForm.php | Optional daily price and weekly discount (0 to 50) fields added; user saved 800 and 10% and both persisted |
+| R4 Card and profile | done | ItemsTable.php, resources/views/host.blade.php | Daily rate and weekly discount badge show on My Items and the public host profile |
+
+Next step: Feature 10 complete. The booking price calculation must use these fields: hourly by default, the daily rate when a rental reaches a full day (if set), and the weekly discount at 7 days or more. Open items: add deposit, rental rules, and pickup details to items.
+Blockers: None.
+## Feature 11: Item feed (member panel, infinite scroll)
+| Phase | Status | Files changed | Check result |
+|---|---|---|---|
+| F0 Inspect | done | PROGRESS.md; AppPanelProvider.php; Item.php; ItemPolicy.php; routes/web.php; ItemsTable.php; host.blade.php; User.php | App panel id is app and pages are discovered under app/Filament/App/Pages; Item relationships: user, category, barangay, hider, tags; ItemPolicy denies other members; item.photo uses Gate::authorize(view), so other members are denied; host route is host.show and safe avatar route is host.photo; x-intersect lookup returned no matches, use Load more button fallback |
+| F1 Photo access check | done | routes/web.php; PROGRESS.md | Existing policy allows admins and eligible owners only. Extended item.photo route to also allow approved, active non-admin members to fetch photos only for available, non-hidden items owned by approved active non-admin members; existing Gate access remains intact. |
+| F2 Feed page class | done | app/Filament/App/Pages/ItemFeed.php; PROGRESS.md | Added discovered member panel Page with required filters, eager loading, newest-first ordering, batches and 90-item cap; adjusted navigationIcon type after Filament runtime compatibility check. php -l passed. |
+| F3 Blade view | done | resources/views/filament/app/pages/item-feed.blade.php; PROGRESS.md | Added centered responsive cards, safe host/item photo links, wrapped tag badges, rates, pickup barangay, empty/end/cap states and Load more button fallback (x-intersect lookup had no matches). |
+| F4 Verify | done | PROGRESS.md | php -l passed on ItemFeed.php and routes/web.php; optimize:clear passed on approved rerun after sandbox MySQL socket denial; route:list --path=app/item-feed listed filament.app.pages.item-feed; git status --short showed only PROGRESS.md, routes/web.php and the two new feature paths changed by this task (CODEX_ITEM_FEED.md is user-provided and remains untracked). |
+| F5 User tests | pending | | Waiting for user confirmation |
+
+Next step: User runs the F5 manual test checklist below, then commits on a new branch such as feature/item-feed.
+Blockers: None.
+Needs confirmation: None.
+Observations: None.
+
+### Pending user tests
+1. Log in at `/app` as an approved member. "Item Feed" appears first in the sidebar.
+2. Cards show items from other members, newest first. Own items do not appear.
+3. Paused, hidden (admin) and archived items do not appear. Items from deactivated members do not appear.
+4. Photos load for items owned by other members. A logged-out visitor still cannot open `/item-photos/...`.
+5. With the Load more button fallback, clicking it loads the next 9 without duplicates or a jump to the top.
+6. With zero visible items, the empty message appears.
+7. On a narrow (mobile-width) window, cards fit and tag badges wrap.
+8. No email, contact number, street address or ID photo appears anywhere in the feed.
+9. Optional N+1 check: with 9 cards and then 27 cards, the number of queries is about the same.
