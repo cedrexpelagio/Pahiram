@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $host->name }} | Pahiram</title>
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
+
 <body class="bg-gray-50 text-gray-800 antialiased">
 
     {{-- Navbar --}}
@@ -15,13 +17,13 @@
             <div class="flex items-center gap-3">
                 @auth
                     <a href="{{ auth()->user()->is_admin ? url('/admin') : url('/app') }}"
-                       class="rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700">
+                        class="rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700">
                         Go to Dashboard
                     </a>
                 @else
                     <a href="{{ url('/app/login') }}" class="text-sm font-semibold hover:text-amber-600">Log in</a>
                     <a href="{{ url('/app/apply') }}"
-                       class="rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700">
+                        class="rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700">
                         Sign up
                     </a>
                 @endauth
@@ -32,12 +34,14 @@
     <main class="mx-auto max-w-4xl px-4 py-12">
 
         {{-- Profile card --}}
-        <section class="flex flex-col items-center gap-6 rounded-2xl border border-gray-200 bg-white p-8 text-center shadow-sm sm:flex-row sm:text-left">
+        <section
+            class="flex flex-col items-center gap-6 rounded-2xl border border-gray-200 bg-white p-8 text-center shadow-sm sm:flex-row sm:text-left">
             @if ($host->profile_photo_path)
                 <img src="{{ route('host.photo', $host) }}" alt="{{ $host->name }}"
-                     class="h-28 w-28 rounded-full object-cover ring-4 ring-amber-100">
+                    class="h-28 w-28 rounded-full object-cover ring-4 ring-amber-100">
             @else
-                <div class="flex h-28 w-28 items-center justify-center rounded-full bg-amber-100 text-4xl font-bold text-amber-700">
+                <div
+                    class="flex h-28 w-28 items-center justify-center rounded-full bg-amber-100 text-4xl font-bold text-amber-700">
                     {{ strtoupper(substr($host->first_name ?? $host->name, 0, 1)) }}
                 </div>
             @endif
@@ -80,6 +84,14 @@
                                 &#8369;{{ number_format($item->price_per_hour, 2) }}/hr
                             </span>
                         </div>
+                        @if ($item->price_per_day)
+                            <p class="mt-1 text-sm font-semibold text-amber-700">
+                                &#8369;{{ number_format($item->price_per_day, 2) }}/day
+                                @if ($item->weekly_discount_percent > 0)
+                                    &middot; {{ $item->weekly_discount_percent }}% off weekly
+                                @endif
+                            </p>
+                        @endif
                         <p class="mt-1 text-sm text-gray-500">
                             {{ $item->category?->name }} &middot; {{ ucfirst($item->condition) }}
                         </p>
@@ -88,7 +100,8 @@
                         </p>
                     </div>
                 @empty
-                    <p class="col-span-full rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center text-gray-500">
+                    <p
+                        class="col-span-full rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center text-gray-500">
                         This member has no available items right now.
                     </p>
                 @endforelse
@@ -98,8 +111,10 @@
 
     <footer class="border-t border-gray-200 bg-white">
         <div class="mx-auto max-w-6xl px-4 py-6 text-center text-sm text-gray-600">
-            <span class="font-bold text-amber-600">Pahiram</span> &copy; {{ date('Y') }}. Peer-to-peer rental for Lopez, Quezon.
+            <span class="font-bold text-amber-600">Pahiram</span> &copy; {{ date('Y') }}. Peer-to-peer rental for Lopez,
+            Quezon.
         </div>
     </footer>
 </body>
+
 </html>
