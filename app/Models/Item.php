@@ -23,6 +23,8 @@ class Item extends Model
         'name',
         'description',
         'price_per_hour',
+        'price_per_day',
+        'weekly_discount_percent', 
         'quantity',
         'condition',
         'minimum_hours',
@@ -34,6 +36,8 @@ class Item extends Model
     {
         return [
             'price_per_hour' => 'decimal:2',
+            'price_per_day' => 'decimal:2',
+            'weekly_discount_percent' => 'integer',
             'quantity' => 'integer',
             'minimum_hours' => 'integer',
             'photos' => 'array',
