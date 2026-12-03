@@ -10,6 +10,12 @@ use Livewire\Attributes\Computed;
 
 class ItemFeed extends Page
 {
+    private const INITIAL_PAGE_SIZE = 6;
+
+    private const LOAD_MORE_STEP = 6;
+
+    private const MAX_ITEMS = 90;
+
     protected static ?string $navigationLabel = 'Item Feed';
 
     protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-rectangle-stack';
@@ -22,11 +28,11 @@ class ItemFeed extends Page
 
     protected string $view = 'filament.app.pages.item-feed';
 
-    public int $perPage = 9;
+    public int $perPage = self::INITIAL_PAGE_SIZE;
 
     public function loadMore(): void
     {
-        $this->perPage = min($this->perPage + 9, 90);
+        $this->perPage = min($this->perPage + self::LOAD_MORE_STEP, self::MAX_ITEMS);
 
         unset($this->fetchedItems);
     }

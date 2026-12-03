@@ -234,3 +234,44 @@ Rule: A member must have a verified email (`$user->hasVerifiedEmail()`) to creat
 9. Admins never see the card, and the admin panel login behaves exactly as before.
 10. Registration still sends a verification email, and password reset still works.
 11. A member who is not yet approved still cannot get in.
+
+## Feature 14: Item feed performance
+| Phase | Status | Files changed | Check result |
+|---|---|---|---|
+| P0 Inspect and baseline | done | PROGRESS.md | PHP 8.4.25; Laravel 13.44.1; approved member id 3; 9 feed cards: 6 queries, 9.7 ms DB time, 63.7 ms query+hydration wall time; primary feed SQL ran once; eager loads ran 5 batched queries. First image per card: 9 files, avg 14.7 KB. Photo action: 1 query (item binding adds 1), 1.54 ms SQL; Cache-Control private, no-store; no ETag/Last-Modified. View does no filesystem/image inspection. GD available. items has 6 indexes; EXPLAIN uses items_hidden_at_index, scans range (12 rows), Using filesort; see P2. .env selected keys: APP_ENV=local, APP_DEBUG=true, SESSION_DRIVER=database, CACHE_STORE=database, QUEUE_CONNECTION=sync, LOG_LEVEL=debug. Full request timing skipped.
+| P1 Page-level fixes | done | app/Filament/App/Pages/ItemFeed.php, resources/views/filament/app/pages/item-feed.blade.php | Set initial and load-more sizes to 6 (max 90); view stores the computed item collection once and reuses it; first two feed images eager, first high priority, all async decoded; query and visibility/order unchanged. P6 tinker measurement will verify the revised query.
+| P2 Indexes | done | database/migrations/2026_12_03_062618_add_feed_indexes_to_items_table.php | `php artisan migrate` completed once (DONE). `SHOW INDEX` confirms `items_feed_idx` on is_available, hidden_at, deleted_at, created_at, id. Fresh EXPLAIN uses items_feed_idx and reports `Using where`, no filesort; estimates 12 rows, so no small-table speed claim.
+| P3 Photo cache headers | done | routes/web.php | Tinker route-action check: 200 response, 2 bounded queries (item fields needed for authorization/photo plus owner fields), Cache-Control `max-age=86400, private`, ETag and Last-Modified present; matching If-None-Match returned 304. File paths are checked and missing files abort 404.
+| P4 Thumbnails | done | app/Services/ItemPhotoThumbnailer.php, routes/web.php, resources/views/filament/app/pages/item-feed.blade.php | `route:list --name=item.photo` shows both original and thumb routes. GD route-action check served a 480x344 JPEG with private cache headers and 2 bounded queries (item and owner). First six originals averaged 15.71 KB; thumbnails averaged 8.33 KB (47% smaller). Route authorization is shared with original.
+| P5 Caches and config review | done | PROGRESS.md | `php artisan optimize`, `php artisan filament:optimize`, then `php artisan optimize:clear` and `php artisan filament:optimize-clear` all succeeded; caches are cleared. With caches enabled, three same-query tinker runs were 63.75/26.64/25.91 ms wall (9.3–12.8 ms SQL); warm-run difference is not attributable to caches alone. Filtered CLI `php -i` returned no OPcache entries. `.env`: APP_DEBUG=true, APP_ENV=local, SESSION_DRIVER=database, CACHE_STORE=database, QUEUE_CONNECTION=sync, LOG_LEVEL=debug. Browser image-request queuing was not measured; a single-worker server queue remains a hypothesis.
+| P6 Measure again | done | PROGRESS.md | Same viewer/data: 6 cards plus one hasMore row; 6 queries, primary query once, 9.68 ms DB time, 63.40 ms query+hydration. Both photo routes use 2 bounded queries (item and owner) and have private max-age, ETag and Last-Modified; matching thumb If-None-Match returned 304. First six originals avg 15.71 KB; thumb avg 8.33 KB (47% reduction). No full HTTP document timing available.
+| P7 User tests | pending | | Waiting for user confirmation |
+| P8 Commit | done | PROGRESS.md; app/Filament/App/Pages/ItemFeed.php; resources/views/filament/app/pages/item-feed.blade.php; routes/web.php; app/Services/ItemPhotoThumbnailer.php; database/migrations/2026_12_03_062618_add_feed_indexes_to_items_table.php | Commit created on feature/feed-performance; exact six task paths verified; not pushed. P7 remains pending. |
+
+### Baseline vs after
+| Metric | Before | After |
+|---|---|---|
+| Queries on initial load | 6 (9 cards) | 6 (6 cards; main query once) |
+| Query time (ms) | 9.70 | 9.68 |
+| Queries per photo request | 2 incl. item binding (1 in route action) | 2 incl. item binding (1 in route action) |
+| Cache headers on photos | `private, no-store`; no ETag/Last-Modified | `private, max-age=86400`; ETag + Last-Modified; matching ETag returns 304 |
+| Avg photo size served in feed (KB) | 14.68 (first 9 items) | 8.33 (first 6 items; 47% below same-image 15.71 KB baseline) |
+| In-process request time (ms), if measured | Full HTTP request not measured; query+hydration 63.71 | Full HTTP request not measured; query+hydration 63.40 |
+
+Hypothesis of the main cause: The largest measured improvement is six instead of nine initial image requests and 47% fewer bytes per first-page image; the measured database query is already fast and remained about 9.7 ms.
+Next step: P8 commit the completed implementation on feature/feed-performance. P7 remains pending until user browser checks.
+Blockers: None.
+Needs confirmation: None currently. P7 manual checks remain user-owned.
+Observations: Database-backed session and cache drivers can add request queries. No browser/network measurement of concurrent image queuing was available. OPcache status is measured only for CLI; web SAPI may differ.
+
+### Pending user tests
+1. Open `/app/item-feed` with browser DevTools, Network tab. Record the Document load time, number of image requests, and total image size; compare with the baseline above.
+2. Feed images use `/thumb` URLs and are clearly smaller than the originals.
+3. Reload the page: images come from browser cache or answer 304, not a full download.
+4. Scrolling to the bottom loads the next 6 cards, with no duplicates and no jump.
+5. A logged-out visitor cannot open an `/item-photos/.../thumb` URL.
+6. The thumbnail of a paused, hidden or archived item, or an item of a deactivated owner, is denied by the same rule as the original photo.
+7. My Items and the host profile still show the original photos correctly.
+8. Replace an item photo, then reload the feed: the new photo appears, not the old one.
+9. An item whose photo file is missing shows the placeholder or 404 for that image, never a server error.
+10. The feed shows the same items in the same order as before the change.

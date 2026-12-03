@@ -1,12 +1,13 @@
 <x-filament-panels::page>
+    @php($items = $this->items)
     <div style="max-width: 640px; margin: 0 auto; width: 100%;">
-        @forelse ($this->items as $item)
+        @forelse ($items as $item)
             @php($photos = array_values($item->photos ?? []))
             <x-filament::section wire:key="item-{{ $item->id }}" style="margin-bottom: 1rem;">
                 <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; min-width: 0;">
                     @if ($item->user?->profile_photo_path)
                         <img src="{{ route('host.photo', $item->user) }}" alt="{{ $item->user->first_name }} {{ $item->user->last_name }}"
-                            loading="lazy" style="width: 2.75rem; height: 2.75rem; border-radius: 9999px; object-fit: cover; flex: none;">
+                            loading="lazy" decoding="async" style="width: 2.75rem; height: 2.75rem; border-radius: 9999px; object-fit: cover; flex: none;">
                     @else
                         <div aria-hidden="true" style="width: 2.75rem; height: 2.75rem; border-radius: 9999px; display: flex; align-items: center; justify-content: center; background: #fef3c7; color: #92400e; font-weight: 700; flex: none;">
                             {{ strtoupper(substr($item->user?->first_name ?? $item->user?->name ?? '?', 0, 1)) }}
@@ -25,8 +26,9 @@
 
                 @if (count($photos) > 0)
                     <div style="position: relative; margin-bottom: 1rem;">
-                        <img src="{{ route('item.photo', [$item, 0]) }}" alt="{{ $item->name }}"
-                            loading="lazy" style="aspect-ratio: 4 / 3; object-fit: cover; width: 100%; border-radius: 0.75rem; display: block;">
+                        <img src="{{ route('item.photo.thumb', [$item, 0]) }}" alt="{{ $item->name }}"
+                            loading="{{ $loop->index < 2 ? 'eager' : 'lazy' }}" decoding="async" @if ($loop->first) fetchpriority="high" @endif
+                            style="aspect-ratio: 4 / 3; object-fit: cover; width: 100%; border-radius: 0.75rem; display: block;">
                         @if (count($photos) > 1)
                             <div style="position: absolute; right: 0.75rem; bottom: 0.75rem;">
                                 <x-filament::badge color="gray">+{{ count($photos) - 1 }} photos</x-filament::badge>
@@ -82,7 +84,7 @@
             </x-filament::section>
         @endforelse
 
-        @if ($this->items->isNotEmpty())
+        @if ($items->isNotEmpty())
             <div style="display: flex; flex-direction: column; align-items: center; gap: 0.75rem; padding: 0.75rem 0 1.5rem;">
                 @if ($this->hasMore && $perPage < 90)
                     <x-filament::button wire:click="loadMore" wire:loading.attr="disabled" wire:target="loadMore" color="gray">
