@@ -45,7 +45,7 @@ class AppPanelProvider extends PanelProvider
             ])
             ->profile(\App\Filament\App\Pages\EditProfile::class)
             ->passwordReset()
-            ->emailVerification()
+            ->emailVerification(isRequired: false)
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

@@ -188,7 +188,7 @@ Observations: None.
 |---|---|---|---|
 | D0 Inspect | done | PROGRESS.md; app/Models/Item.php; app/Filament/App/Resources/Items/Schemas/ItemForm.php; app/Filament/App/Resources/Items/Tables/ItemsTable.php; database/migrations/2026_12_02_045147_add_daily_rate_and_weekly_discount_to_items_table.php; resources/views/host.blade.php; resources/views/filament/app/pages/item-feed.blade.php | Feature 11 is latest; deposit belongs after weekly_discount_percent. Rate display locations: member ItemsTable, host profile, and existing feed view. Feed view exists. Related member form/table are nested under Schemas/Tables. |
 | D1 Migration and model | done | database/migrations/2026_12_02_124558_add_security_deposit_to_items_table.php; app/Models/Item.php; PROGRESS.md | Migration ran once and completed (DONE); added security_deposit DECIMAL(10,2) NOT NULL default 0 after weekly_discount_percent; Item fillable and decimal:2 cast added. |
-| D2 Form | done | app/Filament/App/Resources/Items/Schemas/ItemForm.php; PROGRESS.md | Added optional numeric deposit input after rates with peso prefix, 0–50000 bounds, up to 2 decimals, default/dehydration to 0 when blank, label and helper text. |
+| D2 Form | done | app/Filament/App/Resources/Items/Schemas/ItemForm.php; PROGRESS.md | Added optional numeric deposit input after rates with peso prefix, 0ï¿½50000 bounds, up to 2 decimals, default/dehydration to 0 when blank, label and helper text. |
 | D3 Display | done | app/Filament/App/Resources/Items/Tables/ItemsTable.php; resources/views/host.blade.php; resources/views/filament/app/pages/item-feed.blade.php; PROGRESS.md | Added toggle-hidden member table deposit column and deposit/no-deposit display beside rates on the host profile and feed cards. |
 | D4 Verify | done | PROGRESS.md | php -l passed on all four changed PHP files; optimize:clear passed; migrate:status shows 2026_12_02_124558_add_security_deposit_to_items_table [4] Ran; git status --short listed only the expected feature edits plus the pre-existing untracked CODEX_ITEM_FEED.md (an accidental command artifact was removed). |
 | D5 User tests | pending | | Waiting for user confirmation |
@@ -206,3 +206,31 @@ Observations: None.
 4. Editing an old item (created before this change) works, and its deposit shows "No deposit".
 5. The deposit appears on the host profile (`/hosts/{id}`) and on item feed cards.
 6. Nothing else on the form or item table changed or broke.
+## Feature 13: Non-blocking email verification
+| Phase | Status | Files changed | Check result |
+|---|---|---|---|
+| V0 Inspect | done | PROGRESS.md; AppPanelProvider.php; User.php; targeted verification search; vendor HasAuth.php signature; app route:list | `rg` found only panel `->emailVerification()` plus `MustVerifyEmail` and `email_verified_at`; no custom member verification blocker. User already implements MustVerifyEmail. `canAccessPanel()` requires non-admin + approved for app (no deactivation check in that method). Filament `emailVerification()` accepts `isRequired`; member provider has Dashboard and `discoverWidgets()`. Verify route `filament.app.auth.email-verification.verify` is registered; Feature 7 E4 records email arrival and successful link to dashboard. Search found no explicit send call or login-side check; only prior registration-flow result is documented. |
+| V1 Non-blocking verification | done | app/Providers/Filament/AppPanelProvider.php | `rg` confirms `->emailVerification(isRequired: false)`; verification route remains configured. `canAccessPanel()` still checks non-admin + approved. Feature 7 E4 previously records email arrival and successful link; no explicit login-side send was found in the authorized search. |
+| V2 Dashboard card widget | done | app/Filament/App/Widgets/VerifyEmailCard.php; resources/views/filament/app/widgets/verify-email-card.blade.php | `rg` confirms widget discovery, Dashboard, full-width sort -1 placement, unverified non-admin visibility, 60-second per-user limiter and resend action. |
+| V3 Verify | done | app/Filament/App/Widgets/VerifyEmailCard.php; app/Providers/Filament/AppPanelProvider.php; PROGRESS.md | `php -l` passed on both changed PHP files; `php artisan optimize:clear` passed on approved retry (all caches DONE); `php artisan route:list --path=app` passed and listed `filament.app.auth.email-verification.verify`; `git status --short` listed PROGRESS.md, AppPanelProvider.php, the new widget/view folders, and pre-existing untracked CODEX_EMAIL_VERIFICATION.md and CODEX_ITEM_FEED.md. No other files were changed by this task. |
+| V4 User tests | pending | | Waiting for user confirmation |
+| V5 Commit | done | PROGRESS.md; app/Filament/App/Widgets/VerifyEmailCard.php; app/Providers/Filament/AppPanelProvider.php; resources/views/filament/app/widgets/verify-email-card.blade.php | On `feature/inapp-email-verification`; requested commit message used. `git diff --cached --name-only` matched exactly these four files. Not pushed. |
+
+Next step: User runs the V4 manual test checklist; V4 remains pending.
+Blockers: None.
+Needs confirmation: User must run and confirm the V4 manual test checklist; V4 remains pending.
+Observations: None.
+Rule: A member must have a verified email (`$user->hasVerifiedEmail()`) to create a booking. Everything else (browsing, listing, profile) does not require verification. Enforce the booking rule in the booking policy and show a clear message that links back to the dashboard card.
+
+### Pending user tests
+1. Register a new member, approve them in `/admin`, then log in at `/app` without clicking the email link. They reach the dashboard with no forced prompt page.
+2. The dashboard shows the "Verify your email" card with a masked address.
+3. The unverified member can open My Items, create an item and edit a profile.
+4. "Resend verification email" sends an email. Pressing it again right away shows the wait message.
+5. Clicking the link in the email while logged in verifies the member, lands them in `/app`, and the card disappears.
+6. Clicking the link while logged out asks them to log in and then verifies, or fails with a clear message. Record the actual behavior.
+7. A tampered or expired link is rejected (403 or an "invalid link" message). It never verifies.
+8. A member who is already verified never sees the card.
+9. Admins never see the card, and the admin panel login behaves exactly as before.
+10. Registration still sends a verification email, and password reset still works.
+11. A member who is not yet approved still cannot get in.
