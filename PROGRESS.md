@@ -146,3 +146,171 @@ Blockers: None.
 
 Next step: Build the admin Tags page (mirroring CategoryResource). Open items: show tags on the host profile and landing page, and add tag filtering to browse and search.
 Blockers: None. Tags are managed by admins only for now, so members choose from a fixed list and cannot create their own, which avoids duplicates like Speaker and speakers.
+
+## Feature 10: Item rates (daily rate and weekly discount)
+| Phase | Status | Files changed | Check result |
+|---|---|---|---|
+| R0 Inspect | done | PROGRESS.md | items only had price_per_hour; Item.php uses $fillable and a casts() method |
+| R1 Database | done | add_daily_rate_and_weekly_discount_to_items_table migration | Migration ran (DONE); price_per_day (nullable decimal) and weekly_discount_percent (0 to 50, default 0) added; existing items unaffected |
+| R2 Model | done | app/Models/Item.php | Both fields added to $fillable and casts |
+| R3 Form | done | app/Filament/App/Resources/Items/Schemas/ItemForm.php | Optional daily price and weekly discount (0 to 50) fields added; user saved 800 and 10% and both persisted |
+| R4 Card and profile | done | ItemsTable.php, resources/views/host.blade.php | Daily rate and weekly discount badge show on My Items and the public host profile |
+
+Next step: Feature 10 complete. The booking price calculation must use these fields: hourly by default, the daily rate when a rental reaches a full day (if set), and the weekly discount at 7 days or more. Open items: add deposit, rental rules, and pickup details to items.
+Blockers: None.
+## Feature 11: Item feed (member panel, infinite scroll)
+| Phase | Status | Files changed | Check result |
+|---|---|---|---|
+| F0 Inspect | done | PROGRESS.md; AppPanelProvider.php; Item.php; ItemPolicy.php; routes/web.php; ItemsTable.php; host.blade.php; User.php | App panel id is app and pages are discovered under app/Filament/App/Pages; Item relationships: user, category, barangay, hider, tags; ItemPolicy denies other members; item.photo uses Gate::authorize(view), so other members are denied; host route is host.show and safe avatar route is host.photo; x-intersect lookup returned no matches, use Load more button fallback |
+| F1 Photo access check | done | routes/web.php; PROGRESS.md | Existing policy allows admins and eligible owners only. Extended item.photo route to also allow approved, active non-admin members to fetch photos only for available, non-hidden items owned by approved active non-admin members; existing Gate access remains intact. |
+| F2 Feed page class | done | app/Filament/App/Pages/ItemFeed.php; PROGRESS.md | Added discovered member panel Page with required filters, eager loading, newest-first ordering, batches and 90-item cap; adjusted navigationIcon type after Filament runtime compatibility check. php -l passed. |
+| F3 Blade view | done | resources/views/filament/app/pages/item-feed.blade.php; PROGRESS.md | Added centered responsive cards, safe host/item photo links, wrapped tag badges, rates, pickup barangay, empty/end/cap states and Load more button fallback (x-intersect lookup had no matches). |
+| F4 Verify | done | PROGRESS.md | php -l passed on ItemFeed.php and routes/web.php; optimize:clear passed on approved rerun after sandbox MySQL socket denial; route:list --path=app/item-feed listed filament.app.pages.item-feed; git status --short showed only PROGRESS.md, routes/web.php and the two new feature paths changed by this task (CODEX_ITEM_FEED.md is user-provided and remains untracked). |
+| F5 User tests | pending | | Waiting for user confirmation |
+
+Next step: User runs the F5 manual test checklist below, then commits on a new branch such as feature/item-feed.
+Blockers: None.
+Needs confirmation: None.
+Observations: None.
+
+### Pending user tests
+1. Log in at `/app` as an approved member. "Item Feed" appears first in the sidebar.
+2. Cards show items from other members, newest first. Own items do not appear.
+3. Paused, hidden (admin) and archived items do not appear. Items from deactivated members do not appear.
+4. Photos load for items owned by other members. A logged-out visitor still cannot open `/item-photos/...`.
+5. With the Load more button fallback, clicking it loads the next 9 without duplicates or a jump to the top.
+6. With zero visible items, the empty message appears.
+7. On a narrow (mobile-width) window, cards fit and tag badges wrap.
+8. No email, contact number, street address or ID photo appears anywhere in the feed.
+9. Optional N+1 check: with 9 cards and then 27 cards, the number of queries is about the same.
+## Feature 12: Security deposit
+| Phase | Status | Files changed | Check result |
+|---|---|---|---|
+| D0 Inspect | done | PROGRESS.md; app/Models/Item.php; app/Filament/App/Resources/Items/Schemas/ItemForm.php; app/Filament/App/Resources/Items/Tables/ItemsTable.php; database/migrations/2026_12_02_045147_add_daily_rate_and_weekly_discount_to_items_table.php; resources/views/host.blade.php; resources/views/filament/app/pages/item-feed.blade.php | Feature 11 is latest; deposit belongs after weekly_discount_percent. Rate display locations: member ItemsTable, host profile, and existing feed view. Feed view exists. Related member form/table are nested under Schemas/Tables. |
+| D1 Migration and model | done | database/migrations/2026_12_02_124558_add_security_deposit_to_items_table.php; app/Models/Item.php; PROGRESS.md | Migration ran once and completed (DONE); added security_deposit DECIMAL(10,2) NOT NULL default 0 after weekly_discount_percent; Item fillable and decimal:2 cast added. |
+| D2 Form | done | app/Filament/App/Resources/Items/Schemas/ItemForm.php; PROGRESS.md | Added optional numeric deposit input after rates with peso prefix, 0�50000 bounds, up to 2 decimals, default/dehydration to 0 when blank, label and helper text. |
+| D3 Display | done | app/Filament/App/Resources/Items/Tables/ItemsTable.php; resources/views/host.blade.php; resources/views/filament/app/pages/item-feed.blade.php; PROGRESS.md | Added toggle-hidden member table deposit column and deposit/no-deposit display beside rates on the host profile and feed cards. |
+| D4 Verify | done | PROGRESS.md | php -l passed on all four changed PHP files; optimize:clear passed; migrate:status shows 2026_12_02_124558_add_security_deposit_to_items_table [4] Ran; git status --short listed only the expected feature edits plus the pre-existing untracked CODEX_ITEM_FEED.md (an accidental command artifact was removed). |
+| D5 User tests | pending | | Waiting for user confirmation |
+| D6 Commit | done | PROGRESS.md; migration, model, member form/table, host profile and feed view | Committed on feature/item-deposit with the requested message; staged paths were exactly the seven Feature 12 files. |
+
+Next step: User completes the D5 checklist, then I will stage and commit only deposit feature files on feature/item-deposit.
+Blockers: None.
+Needs confirmation: None.
+Observations: None.
+
+### Pending user tests
+1. Create an item with a deposit of 500; it saves and shows "?500.00 refundable deposit".
+2. Create an item with the field blank; it saves as 0 and shows "No deposit".
+3. A negative number and a value above 50000 are rejected with a clear message.
+4. Editing an old item (created before this change) works, and its deposit shows "No deposit".
+5. The deposit appears on the host profile (`/hosts/{id}`) and on item feed cards.
+6. Nothing else on the form or item table changed or broke.
+## Feature 13: Non-blocking email verification
+| Phase | Status | Files changed | Check result |
+|---|---|---|---|
+| V0 Inspect | done | PROGRESS.md; AppPanelProvider.php; User.php; targeted verification search; vendor HasAuth.php signature; app route:list | `rg` found only panel `->emailVerification()` plus `MustVerifyEmail` and `email_verified_at`; no custom member verification blocker. User already implements MustVerifyEmail. `canAccessPanel()` requires non-admin + approved for app (no deactivation check in that method). Filament `emailVerification()` accepts `isRequired`; member provider has Dashboard and `discoverWidgets()`. Verify route `filament.app.auth.email-verification.verify` is registered; Feature 7 E4 records email arrival and successful link to dashboard. Search found no explicit send call or login-side check; only prior registration-flow result is documented. |
+| V1 Non-blocking verification | done | app/Providers/Filament/AppPanelProvider.php | `rg` confirms `->emailVerification(isRequired: false)`; verification route remains configured. `canAccessPanel()` still checks non-admin + approved. Feature 7 E4 previously records email arrival and successful link; no explicit login-side send was found in the authorized search. |
+| V2 Dashboard card widget | done | app/Filament/App/Widgets/VerifyEmailCard.php; resources/views/filament/app/widgets/verify-email-card.blade.php | `rg` confirms widget discovery, Dashboard, full-width sort -1 placement, unverified non-admin visibility, 60-second per-user limiter and resend action. |
+| V3 Verify | done | app/Filament/App/Widgets/VerifyEmailCard.php; app/Providers/Filament/AppPanelProvider.php; PROGRESS.md | `php -l` passed on both changed PHP files; `php artisan optimize:clear` passed on approved retry (all caches DONE); `php artisan route:list --path=app` passed and listed `filament.app.auth.email-verification.verify`; `git status --short` listed PROGRESS.md, AppPanelProvider.php, the new widget/view folders, and pre-existing untracked CODEX_EMAIL_VERIFICATION.md and CODEX_ITEM_FEED.md. No other files were changed by this task. |
+| V4 User tests | pending | | Waiting for user confirmation |
+| V5 Commit | done | PROGRESS.md; app/Filament/App/Widgets/VerifyEmailCard.php; app/Providers/Filament/AppPanelProvider.php; resources/views/filament/app/widgets/verify-email-card.blade.php | On `feature/inapp-email-verification`; requested commit message used. `git diff --cached --name-only` matched exactly these four files. Not pushed. |
+
+Next step: User runs the V4 manual test checklist; V4 remains pending.
+Blockers: None.
+Needs confirmation: User must run and confirm the V4 manual test checklist; V4 remains pending.
+Observations: None.
+Rule: A member must have a verified email (`$user->hasVerifiedEmail()`) to create a booking. Everything else (browsing, listing, profile) does not require verification. Enforce the booking rule in the booking policy and show a clear message that links back to the dashboard card.
+
+### Pending user tests
+1. Register a new member, approve them in `/admin`, then log in at `/app` without clicking the email link. They reach the dashboard with no forced prompt page.
+2. The dashboard shows the "Verify your email" card with a masked address.
+3. The unverified member can open My Items, create an item and edit a profile.
+4. "Resend verification email" sends an email. Pressing it again right away shows the wait message.
+5. Clicking the link in the email while logged in verifies the member, lands them in `/app`, and the card disappears.
+6. Clicking the link while logged out asks them to log in and then verifies, or fails with a clear message. Record the actual behavior.
+7. A tampered or expired link is rejected (403 or an "invalid link" message). It never verifies.
+8. A member who is already verified never sees the card.
+9. Admins never see the card, and the admin panel login behaves exactly as before.
+10. Registration still sends a verification email, and password reset still works.
+11. A member who is not yet approved still cannot get in.
+
+## Feature 14: Item feed performance
+| Phase | Status | Files changed | Check result |
+|---|---|---|---|
+| P0 Inspect and baseline | done | PROGRESS.md | PHP 8.4.25; Laravel 13.44.1; approved member id 3; 9 feed cards: 6 queries, 9.7 ms DB time, 63.7 ms query+hydration wall time; primary feed SQL ran once; eager loads ran 5 batched queries. First image per card: 9 files, avg 14.7 KB. Photo action: 1 query (item binding adds 1), 1.54 ms SQL; Cache-Control private, no-store; no ETag/Last-Modified. View does no filesystem/image inspection. GD available. items has 6 indexes; EXPLAIN uses items_hidden_at_index, scans range (12 rows), Using filesort; see P2. .env selected keys: APP_ENV=local, APP_DEBUG=true, SESSION_DRIVER=database, CACHE_STORE=database, QUEUE_CONNECTION=sync, LOG_LEVEL=debug. Full request timing skipped.
+| P1 Page-level fixes | done | app/Filament/App/Pages/ItemFeed.php, resources/views/filament/app/pages/item-feed.blade.php | Set initial and load-more sizes to 6 (max 90); view stores the computed item collection once and reuses it; first two feed images eager, first high priority, all async decoded; query and visibility/order unchanged. P6 tinker measurement will verify the revised query.
+| P2 Indexes | done | database/migrations/2026_12_03_062618_add_feed_indexes_to_items_table.php | `php artisan migrate` completed once (DONE). `SHOW INDEX` confirms `items_feed_idx` on is_available, hidden_at, deleted_at, created_at, id. Fresh EXPLAIN uses items_feed_idx and reports `Using where`, no filesort; estimates 12 rows, so no small-table speed claim.
+| P3 Photo cache headers | done | routes/web.php | Tinker route-action check: 200 response, 2 bounded queries (item fields needed for authorization/photo plus owner fields), Cache-Control `max-age=86400, private`, ETag and Last-Modified present; matching If-None-Match returned 304. File paths are checked and missing files abort 404.
+| P4 Thumbnails | done | app/Services/ItemPhotoThumbnailer.php, routes/web.php, resources/views/filament/app/pages/item-feed.blade.php | `route:list --name=item.photo` shows both original and thumb routes. GD route-action check served a 480x344 JPEG with private cache headers and 2 bounded queries (item and owner). First six originals averaged 15.71 KB; thumbnails averaged 8.33 KB (47% smaller). Route authorization is shared with original.
+| P5 Caches and config review | done | PROGRESS.md | `php artisan optimize`, `php artisan filament:optimize`, then `php artisan optimize:clear` and `php artisan filament:optimize-clear` all succeeded; caches are cleared. With caches enabled, three same-query tinker runs were 63.75/26.64/25.91 ms wall (9.3–12.8 ms SQL); warm-run difference is not attributable to caches alone. Filtered CLI `php -i` returned no OPcache entries. `.env`: APP_DEBUG=true, APP_ENV=local, SESSION_DRIVER=database, CACHE_STORE=database, QUEUE_CONNECTION=sync, LOG_LEVEL=debug. Browser image-request queuing was not measured; a single-worker server queue remains a hypothesis.
+| P6 Measure again | done | PROGRESS.md | Same viewer/data: 6 cards plus one hasMore row; 6 queries, primary query once, 9.68 ms DB time, 63.40 ms query+hydration. Both photo routes use 2 bounded queries (item and owner) and have private max-age, ETag and Last-Modified; matching thumb If-None-Match returned 304. First six originals avg 15.71 KB; thumb avg 8.33 KB (47% reduction). No full HTTP document timing available.
+| P7 User tests | pending | | Waiting for user confirmation |
+| P8 Commit | done | PROGRESS.md; app/Filament/App/Pages/ItemFeed.php; resources/views/filament/app/pages/item-feed.blade.php; routes/web.php; app/Services/ItemPhotoThumbnailer.php; database/migrations/2026_12_03_062618_add_feed_indexes_to_items_table.php | Commit created on feature/feed-performance; exact six task paths verified; not pushed. P7 remains pending. |
+
+### Baseline vs after
+| Metric | Before | After |
+|---|---|---|
+| Queries on initial load | 6 (9 cards) | 6 (6 cards; main query once) |
+| Query time (ms) | 9.70 | 9.68 |
+| Queries per photo request | 2 incl. item binding (1 in route action) | 2 incl. item binding (1 in route action) |
+| Cache headers on photos | `private, no-store`; no ETag/Last-Modified | `private, max-age=86400`; ETag + Last-Modified; matching ETag returns 304 |
+| Avg photo size served in feed (KB) | 14.68 (first 9 items) | 8.33 (first 6 items; 47% below same-image 15.71 KB baseline) |
+| In-process request time (ms), if measured | Full HTTP request not measured; query+hydration 63.71 | Full HTTP request not measured; query+hydration 63.40 |
+
+Hypothesis of the main cause: The largest measured improvement is six instead of nine initial image requests and 47% fewer bytes per first-page image; the measured database query is already fast and remained about 9.7 ms.
+Next step: P8 commit the completed implementation on feature/feed-performance. P7 remains pending until user browser checks.
+Blockers: None.
+Needs confirmation: None currently. P7 manual checks remain user-owned.
+Observations: Database-backed session and cache drivers can add request queries. No browser/network measurement of concurrent image queuing was available. OPcache status is measured only for CLI; web SAPI may differ.
+
+### Pending user tests
+1. Open `/app/item-feed` with browser DevTools, Network tab. Record the Document load time, number of image requests, and total image size; compare with the baseline above.
+2. Feed images use `/thumb` URLs and are clearly smaller than the originals.
+3. Reload the page: images come from browser cache or answer 304, not a full download.
+4. Scrolling to the bottom loads the next 6 cards, with no duplicates and no jump.
+5. A logged-out visitor cannot open an `/item-photos/.../thumb` URL.
+6. The thumbnail of a paused, hidden or archived item, or an item of a deactivated owner, is denied by the same rule as the original photo.
+7. My Items and the host profile still show the original photos correctly.
+8. Replace an item photo, then reload the feed: the new photo appears, not the old one.
+9. An item whose photo file is missing shows the placeholder or 404 for that image, never a server error.
+10. The feed shows the same items in the same order as before the change.
+
+## Fix: feed malformed UTF-8 error
+- Root cause: `resources/views/filament/app/pages/item-feed.blade.php` contained standalone Windows-1252 bytes `B7` (middle dot) and `85` (ellipsis), which made the rendered Livewire JSON invalid; both are now valid UTF-8 symbols.
+- Files changed: `resources/views/filament/app/pages/item-feed.blade.php`, `PROGRESS.md`.
+- Verification: UTF-8 scan found no feed-item or relation offenders; first 12 and all 12 rendered feed items passed `json_encode`; Livewire `loadMore` passed; item order remained `9, 2, 6, 7, 1, 5, 11, 4, 3, 10, 8, 12`; `php artisan optimize:clear` passed.
+
+## Feature 15: Real-photo demo item seeding
+| Phase | Status | Files changed | Check result |
+|---|---|---|---|
+| S0 Inspect | done | CLAUDE.md; AGENTS.md; PROGRESS.md; Item.php; item migrations; ItemForm.php; ItemsTable.php; Category, Tag, Barangay models and seeders | Current item columns confirmed: category_id, barangay_id, name, description, hourly/daily rates, weekly discount, security deposit, quantity, condition, minimum_hours, photos, is_available, hidden fields, timestamps and soft deletes. No rental-rule or pickup-detail columns exist. Existing category/tag names reused. |
+| S1 Catalog and fetch command | done | database/seeders/DemoItemCatalog.php; app/Console/Commands/FetchDemoPhotos.php; database/seeders/photo-credits.md; .gitignore | Added 70 realistic item templates and a dry-run-capable Openverse command with CC0/PDM/CC BY filtering, rate-limit retries, image validation/resizing, cache reuse and credits output. No HTTP request was made. Cache/photo output folders are ignored by Git. |
+| S2 Cache-only seeder | done | database/seeders/DemoItemSeeder.php | Added deterministic 10-template selection per eligible member, relationship-based creation, user/name firstOrCreate idempotency, member barangay, 1–3 cached photos, existing active taxonomy and current rate/deposit fields. Missing photos are reported and skipped. |
+| S3 Verify | done | PROGRESS.md | PHP lint passed for all three new PHP files. Dry run listed all 70 templates without network requests. `php artisan optimize:clear` passed with approved localhost access. Temporary 1x1 JPEGs seeded two selected items for member 3; photo paths resolved, dates landed 24 and 9 days ago, and the second run kept the total at 3 items (one existing plus two test items). Both test records, their copied photos, and fixture cache folders were removed; the user is back to the original one item. Pint formatted only the three new PHP files. |
+
+Next step: Run `php artisan demo:fetch-photos` on a connected computer, review `database/seeders/photo-credits.md`, then run the cache-only seeder.
+Blockers: None.
+Needs confirmation: None.
+Observations: Openverse network access is intentionally not attempted per user instruction. The fetch command is implemented for the user to run on their own connected computer. The user's image build lacks `imagejpeg()` but supports `imagepng()`, so the fetcher writes resized PNGs as its supported fallback.
+
+## Feature 16: Public host ratings
+| Phase | Status | Files changed | Check result |
+|---|---|---|---|
+| H0 Inspect | done | host.blade.php; routes/web.php; User.php; existing migrations | Host profile had a ratings placeholder. No review model or table existed, and the project has no booking records to verify a completed rental. |
+| H1 Review data | done | app/Models/HostReview.php; app/Models/User.php; database/migrations/2026_12_05_035659_create_host_reviews_table.php | Added 1–5 star host reviews with optional comments, one review per reviewer/host pair, host/reviewer relationships, and cascading cleanup when either account is deleted. Migration applied successfully to the configured database. |
+| H2 Submission and profile display | done | routes/web.php; resources/views/host.blade.php | Approved active members can submit or update a rating for another host. Admin, inactive/unapproved accounts, and self-ratings are rejected. Public host profiles show the average, count, and reviews; guests see a login link. |
+| H3 Verify | done | app/Models/HostReview.php; app/Models/User.php; database/migrations/2026_12_05_035659_create_host_reviews_table.php; routes/web.php | PHP syntax checks passed for changed PHP files; Pint completed; `artisan route:list --name=host` listed `host.show`, `host.photo`, and `host.reviews.store`; migration completed. User's first browser submission exposed that `reviewer_id` was omitted by mass assignment; added the authenticated reviewer key to the model's fillable attributes. Retry is pending. Test suite not run. |
+| H4 User checks | in progress | PROGRESS.md | User screenshot confirms a 3-star rating with no comment submitted successfully; profile showed 3.0 / 5, 1 rating, and the form changed to “Update your rating”. Remaining manual checks are listed below. |
+
+Next step: User completes the remaining H4 manual checks.
+Blockers: None.
+Needs confirmation: Ratings are not tied to completed rentals because booking records do not exist yet; any approved active member may rate a host.
+Observations: Laravel Boost was installed as required by AGENTS.md; Composer dependencies and generated agent configuration files changed during setup. Existing untracked notes and invoice data were not edited by this feature.
+
+### Pending user tests
+1. Open a host profile while logged out; the average, rating count, and submitted review display correctly.
+2. Confirmed: an approved active member submitted a 3-star rating without a comment. Still check submission with a comment.
+3. Submit a different rating for the same host; it updates the existing review and does not increase the review count.
+4. Invalid ratings, self-ratings, and submissions by admins, unapproved members, or deactivated members are rejected.
+5. A guest sees the login link, and the host profile remains usable at a narrow/mobile window width.

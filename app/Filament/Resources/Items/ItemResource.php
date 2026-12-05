@@ -52,7 +52,7 @@ class ItemResource extends Resource
                     ->label('Pickup barangay'),
                 TextEntry::make('price_per_hour')
                     ->label('Price per hour')
-                    ->formatStateUsing(fn ($state) => '₱' . number_format((float) $state, 2) . ' / hour per unit'),
+                    ->formatStateUsing(fn ($state) => "\u{20B1}" . number_format((float) $state, 2) . ' / hour per unit'),
                 TextEntry::make('quantity'),
                 TextEntry::make('condition')
                     ->formatStateUsing(fn (?string $state) => Item::CONDITIONS[$state] ?? $state),
@@ -102,7 +102,7 @@ class ItemResource extends Resource
                     ->label('Pickup barangay'),
                 TextColumn::make('price_per_hour')
                     ->label('Price / hr')
-                    ->formatStateUsing(fn ($state) => '₱' . number_format((float) $state, 2)),
+                    ->formatStateUsing(fn ($state) => "\u{20B1}" . number_format((float) $state, 2)),
                 TextColumn::make('quantity'),
                 IconColumn::make('is_available')
                     ->label('Available')

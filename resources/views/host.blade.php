@@ -65,10 +65,90 @@
             </div>
         </section>
 
-        {{-- Ratings placeholder --}}
+        {{-- Host ratings --}}
         <section class="mt-6 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-            <h2 class="text-xl font-bold">Ratings</h2>
-            <p class="mt-2 text-gray-500">No reviews yet.</p>
+            <div class="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                    <h2 class="text-xl font-bold">Host ratings</h2>
+                    @if ($host->host_reviews_count > 0)
+                        <p class="mt-2 text-sm text-gray-600">
+                            <span class="font-bold text-amber-600">{{ number_format((float) $host->host_reviews_avg_rating, 1) }} / 5</span>
+                            <span class="text-amber-500" aria-label="{{ round($host->host_reviews_avg_rating) }} out of 5 stars">
+                                {{ str_repeat('★', (int) round($host->host_reviews_avg_rating)) }}{{ str_repeat('☆', 5 - (int) round($host->host_reviews_avg_rating)) }}
+                            </span>
+                            &middot; {{ $host->host_reviews_count }} {{ \Illuminate\Support\Str::plural('rating', $host->host_reviews_count) }}
+                        </p>
+                    @else
+                        <p class="mt-2 text-sm text-gray-500">No ratings yet.</p>
+                    @endif
+                </div>
+            </div>
+
+            @if (session('status'))
+                <p class="mt-4 rounded-lg bg-green-50 px-4 py-3 text-sm font-medium text-green-800" role="status">
+                    {{ session('status') }}
+                </p>
+            @endif
+
+            @if ($canReviewHost)
+                <form method="POST" action="{{ route('host.reviews.store', $host) }}" class="mt-5 rounded-xl bg-gray-50 p-4">
+                    @csrf
+                    <h3 class="font-semibold">{{ $existingReview ? 'Update your rating' : 'Rate this host' }}</h3>
+                    <fieldset class="mt-3">
+                        <legend class="text-sm font-medium text-gray-700">Your rating</legend>
+                        <div class="mt-2 flex flex-wrap gap-2">
+                            @foreach (range(1, 5) as $rating)
+                                <label class="cursor-pointer rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm hover:border-amber-400">
+                                    <input class="mr-1 accent-amber-600" type="radio" name="rating" value="{{ $rating }}"
+                                        @checked((int) old('rating', $existingReview?->rating) === $rating)>
+                                    <span>{{ $rating }} {{ $rating === 1 ? 'star' : 'stars' }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                        @error('rating')
+                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </fieldset>
+
+                    <label for="review-comment" class="mt-4 block text-sm font-medium text-gray-700">Comment (optional)</label>
+                    <textarea id="review-comment" name="comment" rows="3" maxlength="1000"
+                        class="mt-1 w-full rounded-lg border-gray-300 shadow-sm focus:border-amber-500 focus:ring-amber-500"
+                        placeholder="Share how your experience went">{{ old('comment', $existingReview?->comment) }}</textarea>
+                    @error('comment')
+                        <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                    @enderror
+
+                    <button type="submit" class="mt-3 rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700">
+                        {{ $existingReview ? 'Update rating' : 'Submit rating' }}
+                    </button>
+                </form>
+            @elseif (! auth()->check())
+                <p class="mt-4 text-sm text-gray-600">
+                    <a href="{{ url('/app/login') }}" class="font-semibold text-amber-700 hover:text-amber-800">Log in</a>
+                    with an approved member account to leave a rating.
+                </p>
+            @endif
+
+            @if ($host->hostReviews->isNotEmpty())
+                <div class="mt-6 divide-y divide-gray-100">
+                    @foreach ($host->hostReviews as $review)
+                        <article class="py-4 first:pt-0 last:pb-0">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h3 class="font-semibold">{{ $review->reviewer?->name ?? 'Former member' }}</h3>
+                                <time class="text-xs text-gray-500" datetime="{{ $review->created_at->toDateString() }}">
+                                    {{ $review->created_at->format('M j, Y') }}
+                                </time>
+                            </div>
+                            <p class="mt-1 text-amber-500" aria-label="{{ $review->rating }} out of 5 stars">
+                                {{ str_repeat('★', $review->rating) }}{{ str_repeat('☆', 5 - $review->rating) }}
+                            </p>
+                            @if ($review->comment)
+                                <p class="mt-2 whitespace-pre-line text-sm text-gray-700">{{ $review->comment }}</p>
+                            @endif
+                        </article>
+                    @endforeach
+                </div>
+            @endif
         </section>
 
         {{-- Items --}}
@@ -92,6 +172,13 @@
                                 @endif
                             </p>
                         @endif
+                        <p class="mt-1 text-sm font-semibold text-amber-700">
+                            @if ((float) $item->security_deposit > 0)
+                                &#8369;{{ number_format((float) $item->security_deposit, 2) }} refundable deposit
+                            @else
+                                No deposit
+                            @endif
+                        </p>
                         <p class="mt-1 text-sm text-gray-500">
                             {{ $item->category?->name }} &middot; {{ ucfirst($item->condition) }}
                         </p>
