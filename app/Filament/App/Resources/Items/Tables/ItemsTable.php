@@ -41,10 +41,10 @@ class ItemsTable
                         ->color('warning')
                         ->placeholder('No tags'),
                     TextColumn::make('price_per_hour')
-                        ->formatStateUsing(fn($state) => '₱' . number_format((float) $state, 2) . ' / hour per unit'),
+                        ->formatStateUsing(fn($state) => "\u{20B1}" . number_format((float) $state, 2) . ' / hour per unit'),
                     TextColumn::make('price_per_day')
                         ->state(fn(Item $record) => $record->price_per_day
-                            ? '₱' . number_format((float) $record->price_per_day, 2) . ' / day'
+                            ? "\u{20B1}" . number_format((float) $record->price_per_day, 2) . ' / day'
                             : null)
                         ->placeholder('No daily rate'),
                     TextColumn::make('weekly_discount_percent')

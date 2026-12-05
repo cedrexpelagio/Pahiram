@@ -280,3 +280,16 @@ Observations: Database-backed session and cache drivers can add request queries.
 - Root cause: `resources/views/filament/app/pages/item-feed.blade.php` contained standalone Windows-1252 bytes `B7` (middle dot) and `85` (ellipsis), which made the rendered Livewire JSON invalid; both are now valid UTF-8 symbols.
 - Files changed: `resources/views/filament/app/pages/item-feed.blade.php`, `PROGRESS.md`.
 - Verification: UTF-8 scan found no feed-item or relation offenders; first 12 and all 12 rendered feed items passed `json_encode`; Livewire `loadMore` passed; item order remained `9, 2, 6, 7, 1, 5, 11, 4, 3, 10, 8, 12`; `php artisan optimize:clear` passed.
+
+## Feature 15: Real-photo demo item seeding
+| Phase | Status | Files changed | Check result |
+|---|---|---|---|
+| S0 Inspect | done | CLAUDE.md; AGENTS.md; PROGRESS.md; Item.php; item migrations; ItemForm.php; ItemsTable.php; Category, Tag, Barangay models and seeders | Current item columns confirmed: category_id, barangay_id, name, description, hourly/daily rates, weekly discount, security deposit, quantity, condition, minimum_hours, photos, is_available, hidden fields, timestamps and soft deletes. No rental-rule or pickup-detail columns exist. Existing category/tag names reused. |
+| S1 Catalog and fetch command | done | database/seeders/DemoItemCatalog.php; app/Console/Commands/FetchDemoPhotos.php; database/seeders/photo-credits.md; .gitignore | Added 70 realistic item templates and a dry-run-capable Openverse command with CC0/PDM/CC BY filtering, rate-limit retries, image validation/resizing, cache reuse and credits output. No HTTP request was made. Cache/photo output folders are ignored by Git. |
+| S2 Cache-only seeder | done | database/seeders/DemoItemSeeder.php | Added deterministic 10-template selection per eligible member, relationship-based creation, user/name firstOrCreate idempotency, member barangay, 1–3 cached photos, existing active taxonomy and current rate/deposit fields. Missing photos are reported and skipped. |
+| S3 Verify | done | PROGRESS.md | PHP lint passed for all three new PHP files. Dry run listed all 70 templates without network requests. `php artisan optimize:clear` passed with approved localhost access. Temporary 1x1 JPEGs seeded two selected items for member 3; photo paths resolved, dates landed 24 and 9 days ago, and the second run kept the total at 3 items (one existing plus two test items). Both test records, their copied photos, and fixture cache folders were removed; the user is back to the original one item. Pint formatted only the three new PHP files. |
+
+Next step: Run `php artisan demo:fetch-photos` on a connected computer, review `database/seeders/photo-credits.md`, then run the cache-only seeder.
+Blockers: None.
+Needs confirmation: None.
+Observations: Openverse network access is intentionally not attempted per user instruction. The fetch command is implemented for the user to run on their own connected computer. The user's image build lacks `imagejpeg()` but supports `imagepng()`, so the fetcher writes resized PNGs as its supported fallback.

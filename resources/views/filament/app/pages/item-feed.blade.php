@@ -57,9 +57,9 @@
 
                 <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem;">
                     <x-filament::badge color="gray">{{ \App\Models\Item::CONDITIONS[$item->condition] ?? $item->condition }}</x-filament::badge>
-                    <x-filament::badge color="warning">?{{ number_format((float) $item->price_per_hour, 2) }} / hour</x-filament::badge>
+                    <x-filament::badge color="warning">&#8369;{{ number_format((float) $item->price_per_hour, 2) }} / hour</x-filament::badge>
                     @if ($item->price_per_day !== null)
-                        <x-filament::badge color="warning">?{{ number_format((float) $item->price_per_day, 2) }} / day</x-filament::badge>
+                        <x-filament::badge color="warning">&#8369;{{ number_format((float) $item->price_per_day, 2) }} / day</x-filament::badge>
                     @endif
                     @if ($item->weekly_discount_percent > 0)
                         <x-filament::badge color="success">Weekly -{{ number_format($item->weekly_discount_percent) }}%</x-filament::badge>

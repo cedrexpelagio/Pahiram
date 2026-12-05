@@ -2,10 +2,11 @@
 
 namespace App\Models;
 
-use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
+use Filament\Models\Contracts\HasAvatar;
 use Filament\Panel;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,7 +14,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Filament\Models\Contracts\HasAvatar;
 
 #[Fillable([
     'name',
@@ -44,6 +44,16 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
     public function items(): HasMany
     {
         return $this->hasMany(Item::class, 'user_id');
+    }
+
+    public function hostReviews(): HasMany
+    {
+        return $this->hasMany(HostReview::class, 'host_id')->latest();
+    }
+
+    public function givenHostReviews(): HasMany
+    {
+        return $this->hasMany(HostReview::class, 'reviewer_id');
     }
 
     public function reviewer(): BelongsTo
@@ -104,11 +114,11 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
     }
 
     public function getFilamentAvatarUrl(): ?string
-{
-    if (! $this->profile_photo_path) {
-        return null;
-    }
+    {
+        if (! $this->profile_photo_path) {
+            return null;
+        }
 
-    return route('profile.photo') . '?v=' . $this->updated_at?->timestamp;
-}
+        return route('profile.photo').'?v='.$this->updated_at?->timestamp;
+    }
 }

@@ -23,6 +23,8 @@
 /public/storage
 /storage/*.key
 /storage/pail
+/storage/app/private/seed-cache/
+/storage/app/private/items/photos/
 /vendor
 _ide_helper.php
 Homestead.json
