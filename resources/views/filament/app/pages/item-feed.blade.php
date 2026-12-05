@@ -19,7 +19,7 @@
                         </a>
                         <div style="font-size: 0.875rem; opacity: 0.72;">
                             {{ $item->user?->barangay?->name ? 'Barangay ' . $item->user->barangay->name : 'Member' }}
-                            · {{ $item->created_at?->diffForHumans() }}
+                            Â· {{ $item->created_at?->diffForHumans() }}
                         </div>
                     </div>
                 </div>
@@ -92,7 +92,7 @@
                     </x-filament::button>
                     <div wire:loading wire:target="loadMore" style="display: flex; align-items: center; gap: 0.5rem;">
                         <x-filament::loading-indicator />
-                        <span>Loading more items…</span>
+                        <span>Loading more itemsâ€¦</span>
                     </div>
                 @elseif ($perPage >= 90 && $this->hasMore)
                     <p style="margin: 0;">That's all for now.</p>

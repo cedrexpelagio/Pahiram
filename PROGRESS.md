@@ -275,3 +275,8 @@ Observations: Database-backed session and cache drivers can add request queries.
 8. Replace an item photo, then reload the feed: the new photo appears, not the old one.
 9. An item whose photo file is missing shows the placeholder or 404 for that image, never a server error.
 10. The feed shows the same items in the same order as before the change.
+
+## Fix: feed malformed UTF-8 error
+- Root cause: `resources/views/filament/app/pages/item-feed.blade.php` contained standalone Windows-1252 bytes `B7` (middle dot) and `85` (ellipsis), which made the rendered Livewire JSON invalid; both are now valid UTF-8 symbols.
+- Files changed: `resources/views/filament/app/pages/item-feed.blade.php`, `PROGRESS.md`.
+- Verification: UTF-8 scan found no feed-item or relation offenders; first 12 and all 12 rendered feed items passed `json_encode`; Livewire `loadMore` passed; item order remained `9, 2, 6, 7, 1, 5, 11, 4, 3, 10, 8, 12`; `php artisan optimize:clear` passed.
