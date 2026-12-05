@@ -293,3 +293,24 @@ Next step: Run `php artisan demo:fetch-photos` on a connected computer, review `
 Blockers: None.
 Needs confirmation: None.
 Observations: Openverse network access is intentionally not attempted per user instruction. The fetch command is implemented for the user to run on their own connected computer. The user's image build lacks `imagejpeg()` but supports `imagepng()`, so the fetcher writes resized PNGs as its supported fallback.
+
+## Feature 16: Public host ratings
+| Phase | Status | Files changed | Check result |
+|---|---|---|---|
+| H0 Inspect | done | host.blade.php; routes/web.php; User.php; existing migrations | Host profile had a ratings placeholder. No review model or table existed, and the project has no booking records to verify a completed rental. |
+| H1 Review data | done | app/Models/HostReview.php; app/Models/User.php; database/migrations/2026_12_05_035659_create_host_reviews_table.php | Added 1–5 star host reviews with optional comments, one review per reviewer/host pair, host/reviewer relationships, and cascading cleanup when either account is deleted. Migration applied successfully to the configured database. |
+| H2 Submission and profile display | done | routes/web.php; resources/views/host.blade.php | Approved active members can submit or update a rating for another host. Admin, inactive/unapproved accounts, and self-ratings are rejected. Public host profiles show the average, count, and reviews; guests see a login link. |
+| H3 Verify | done | app/Models/HostReview.php; app/Models/User.php; database/migrations/2026_12_05_035659_create_host_reviews_table.php; routes/web.php | PHP syntax checks passed for changed PHP files; Pint completed; `artisan route:list --name=host` listed `host.show`, `host.photo`, and `host.reviews.store`; migration completed. User's first browser submission exposed that `reviewer_id` was omitted by mass assignment; added the authenticated reviewer key to the model's fillable attributes. Retry is pending. Test suite not run. |
+| H4 User checks | in progress | PROGRESS.md | User screenshot confirms a 3-star rating with no comment submitted successfully; profile showed 3.0 / 5, 1 rating, and the form changed to “Update your rating”. Remaining manual checks are listed below. |
+
+Next step: User completes the remaining H4 manual checks.
+Blockers: None.
+Needs confirmation: Ratings are not tied to completed rentals because booking records do not exist yet; any approved active member may rate a host.
+Observations: Laravel Boost was installed as required by AGENTS.md; Composer dependencies and generated agent configuration files changed during setup. Existing untracked notes and invoice data were not edited by this feature.
+
+### Pending user tests
+1. Open a host profile while logged out; the average, rating count, and submitted review display correctly.
+2. Confirmed: an approved active member submitted a 3-star rating without a comment. Still check submission with a comment.
+3. Submit a different rating for the same host; it updates the existing review and does not increase the review count.
+4. Invalid ratings, self-ratings, and submissions by admins, unapproved members, or deactivated members are rejected.
+5. A guest sees the login link, and the host profile remains usable at a narrow/mobile window width.

@@ -11,6 +11,7 @@ class HostReview extends Model
     use HasFactory;
 
     protected $fillable = [
+        'reviewer_id',
         'rating',
         'comment',
     ];
